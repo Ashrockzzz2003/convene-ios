@@ -10,8 +10,8 @@ An iOS app built with SwiftUI.
 ## Getting Started
 
 ```bash
-git clone git@github.com:Ashrockzzz2003/convene.git
-cd convene
+git clone git@github.com:Ashrockzzz2003/convene-ios.git
+cd convene-ios
 open convene.xcodeproj
 ```
 
