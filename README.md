@@ -2,6 +2,12 @@
 
 An iOS app built with SwiftUI.
 
+## Related Projects
+
+- **Backend** — [convene-platform](https://github.com/IAmRiteshKoushik/convene-platform)
+- **Android** — [convene-mobile](https://github.com/IAmRiteshKoushik/convene-mobile)
+- **Web** — [convene-studio](https://github.com/IAmRiteshKoushik/convene-studio)
+
 ## Requirements
 
 - macOS with **Xcode 26.3+**
