@@ -31,6 +31,7 @@ struct HubView: View {
             }
             .background(Color.conveneBackground)
             .navigationTitle("Hub")
+            .hubVenueNavigationDestinations()
             .refreshable {
                 await viewModel.loadVenues(using: appState.venueService)
             }

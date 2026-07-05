@@ -61,9 +61,11 @@ struct VenueCard: View {
     }
 
     private func statusRow(_ status: VenueStatusUpdate) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+        let tint = status.category == .general ? vertical.tint : status.category.tint
+
+        return HStack(alignment: .top, spacing: Theme.Spacing.sm) {
             Circle()
-                .fill(vertical.tint)
+                .fill(tint)
                 .frame(width: 7, height: 7)
                 .padding(.top, 5)
 
@@ -81,7 +83,7 @@ struct VenueCard: View {
         .padding(Theme.Spacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            vertical.tint.opacity(0.08),
+            tint.opacity(0.08),
             in: RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
         )
     }

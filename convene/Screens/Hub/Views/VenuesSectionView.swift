@@ -23,7 +23,10 @@ struct VenuesSectionView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Theme.Spacing.md) {
                         ForEach(venues) { venue in
-                            VenueCard(venue: venue)
+                            NavigationLink(value: venue.id) {
+                                VenueCard(venue: venue)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, Theme.Spacing.lg)
@@ -81,8 +84,9 @@ struct VenuesSectionView: View {
 }
 
 #Preview {
-    VenuesSectionView(venues: [
-        Venue(name: "Main Auditorium", venueType: .hall, itemCount: 14),
-        Venue(name: "Food Court A", venueType: .food, itemCount: 22),
-    ])
+    NavigationStack {
+        VenuesSectionView(venues: MockVenueCatalog.allVenues())
+            .hubVenueNavigationDestinations()
+    }
+    .environment(AppState())
 }
