@@ -1,14 +1,13 @@
 //
-//  HomeView.swift
+//  ProfileView.swift
 //  convene
 //
-//  Placeholder authenticated home. This is where the main app experience will
-//  be built out — for now it confirms the session and offers sign out.
+//  Account tab — session info and sign out.
 //
 
 import SwiftUI
 
-struct HomeView: View {
+struct ProfileView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
@@ -28,7 +27,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.conveneBackground)
-            .navigationTitle(AppInfo.name)
+            .navigationTitle("Profile")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -46,6 +45,6 @@ struct HomeView: View {
 #Preview {
     let state = AppState()
     state.handleSignedIn(User(email: "you@example.com"))
-    return HomeView()
+    return ProfileView()
         .environment(state)
 }

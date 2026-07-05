@@ -14,7 +14,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if appState.isAuthenticated {
-                HomeView()
+                MainTabView()
                     .transition(.opacity)
             } else {
                 WelcomeView()

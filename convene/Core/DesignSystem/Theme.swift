@@ -34,5 +34,6 @@ enum Theme {
     enum Size {
         static let controlHeight: CGFloat = 52
         static let fieldHeight: CGFloat = 50
+        static let venueCardWidth: CGFloat = 280
     }
 }

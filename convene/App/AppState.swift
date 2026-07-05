@@ -13,11 +13,16 @@ final class AppState {
     private(set) var currentUser: User?
 
     let authService: AuthService
+    let venueService: VenueService
 
     var isAuthenticated: Bool { currentUser != nil }
 
-    init(authService: AuthService = MockAuthService()) {
+    init(
+        authService: AuthService = MockAuthService(),
+        venueService: VenueService = MockVenueService()
+    ) {
         self.authService = authService
+        self.venueService = venueService
     }
 
     func handleSignedIn(_ user: User) {
