@@ -49,10 +49,17 @@ enum Theme {
 }
 
 extension View {
-    /// Material-style elevated surface (white card on gray background).
+    /// Elevated list/card surface with a light shadow (Hub cards, etc.).
     func conveneCardSurface(cornerRadius: CGFloat = Theme.Radius.lg) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return background(Color.conveneSurface, in: shape)
             .shadow(color: Theme.Shadow.cardColor, radius: Theme.Shadow.cardRadius, x: 0, y: Theme.Shadow.cardY)
+    }
+
+    /// Flat bordered surface for forms — no shadow.
+    func conveneFormSurface(cornerRadius: CGFloat = Theme.Radius.lg) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return background(Color.conveneSurface, in: shape)
+            .overlay { shape.strokeBorder(Color.conveneFieldBorder, lineWidth: 1) }
     }
 }

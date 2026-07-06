@@ -68,7 +68,7 @@ struct PrimaryButton: View {
     }
 
     @ViewBuilder private var background: some View {
-        shape.fill(Color.conveneAccent.opacity(isEnabled ? 1 : 0.45))
+        shape.fill(Color.conveneAccent.opacity(isEnabled ? 1 : 0.72))
     }
 }
 

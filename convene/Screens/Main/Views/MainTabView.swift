@@ -9,6 +9,7 @@ import SwiftUI
 
 enum MainTab: String, CaseIterable, Identifiable {
     case hub
+    case transport
     case profile
 
     var id: String { rawValue }
@@ -16,6 +17,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .hub: "Hub"
+        case .transport: "Transport"
         case .profile: "Profile"
         }
     }
@@ -23,6 +25,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .hub: "square.grid.2x2.fill"
+        case .transport: "car.fill"
         case .profile: "person.crop.circle"
         }
     }
@@ -38,6 +41,12 @@ struct MainTabView: View {
                     Label(MainTab.hub.title, systemImage: MainTab.hub.systemImage)
                 }
                 .tag(MainTab.hub)
+
+            TransportView()
+                .tabItem {
+                    Label(MainTab.transport.title, systemImage: MainTab.transport.systemImage)
+                }
+                .tag(MainTab.transport)
 
             ProfileView()
                 .tabItem {
