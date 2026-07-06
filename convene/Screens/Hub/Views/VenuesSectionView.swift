@@ -86,7 +86,7 @@ struct VenuesSectionView: View {
 #Preview {
     NavigationStack {
         VenuesSectionView(venues: MockVenueCatalog.allVenues())
-            .hubVenueNavigationDestinations()
+            .hubNavigationDestinations()
     }
     .environment(AppState())
 }

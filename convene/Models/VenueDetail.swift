@@ -22,7 +22,6 @@ struct VenueDetail: Equatable {
     var primarySectionTitle: String {
         switch venue.vertical {
         case .hall: "Events"
-        case .transport: "Routes & Runs"
         case .food: "Stalls & Service"
         case .sponsor: "Sponsor Operations"
         case .pr: "PR Tasks"

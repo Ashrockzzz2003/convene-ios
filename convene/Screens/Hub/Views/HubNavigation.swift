@@ -13,6 +13,17 @@ extension View {
             VenueDetailView(venueId: venueId)
         }
     }
+
+    func hubEventNavigationDestinations() -> some View {
+        navigationDestination(for: HubEventItem.self) { item in
+            EventDetailView(event: item.event, venueName: item.venueName)
+        }
+    }
+
+    func hubNavigationDestinations() -> some View {
+        hubVenueNavigationDestinations()
+            .hubEventNavigationDestinations()
+    }
 }
 
 /// Preloads venue detail synchronously so SwiftUI previews don't need async

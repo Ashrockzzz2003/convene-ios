@@ -9,12 +9,24 @@ import Foundation
 
 enum MockVenueCatalog {
     static let hallId = UUID(uuidString: "A1000001-0000-4000-8000-000000000001")!
-    static let transportId = UUID(uuidString: "A1000002-0000-4000-8000-000000000002")!
+    static let prId = UUID(uuidString: "A1000002-0000-4000-8000-000000000002")!
     static let foodId = UUID(uuidString: "A1000003-0000-4000-8000-000000000003")!
     static let sponsorId = UUID(uuidString: "A1000004-0000-4000-8000-000000000004")!
 
     static func allVenues() -> [Venue] {
         details.map(\.venue)
+    }
+
+    static func allEvents() -> [HubEventItem] {
+        details
+            .flatMap { detail in
+                detail.events.map { HubEventItem(event: $0, venueName: detail.venue.name) }
+            }
+            .sorted { lhs, rhs in
+                let left = lhs.event.startTime ?? .distantFuture
+                let right = rhs.event.startTime ?? .distantFuture
+                return left < right
+            }
     }
 
     static func detail(for id: UUID) -> VenueDetail? {
@@ -23,7 +35,7 @@ enum MockVenueCatalog {
 
     private static let details: [VenueDetail] = [
         hallDetail,
-        transportDetail,
+        prDetail,
         foodDetail,
         sponsorDetail,
     ]
@@ -85,28 +97,28 @@ enum MockVenueCatalog {
         )
     }
 
-    private static var transportDetail: VenueDetail {
+    private static var prDetail: VenueDetail {
         VenueDetail(
             venue: Venue(
-                id: transportId,
-                name: "Campus Shuttle Loop",
-                description: "Guest pickup and drop-off across all blocks.",
-                venueType: .transport,
+                id: prId,
+                name: "Media & Press Center",
+                description: "Press briefings, interviews, and media operations.",
+                venueType: .pr,
                 latestStatusUpdate: VenueStatusUpdate(
-                    venueId: transportId,
-                    message: "Route B delayed 10 min — rerouting via Gate 3.",
-                    category: .warning,
-                    createdAt: .now.addingTimeInterval(-900)
+                    venueId: prId,
+                    message: "Press kit distribution underway — 2 interview slots open.",
+                    category: .info,
+                    createdAt: .now.addingTimeInterval(-1_200)
                 ),
-                itemCount: 6,
-                financeItemCount: 4,
-                designItemCount: 3
+                itemCount: 5,
+                financeItemCount: 3,
+                designItemCount: 4
             ),
-            statusUpdatesSummary: "Route B delayed 10 min — rerouting via Gate 3.",
+            statusUpdatesSummary: "Press kit distribution underway — 2 interview slots open.",
             events: [],
-            staffAllotments: transportStaff,
-            procurements: transportProcurements,
-            designAssets: transportDesign
+            staffAllotments: prStaff,
+            procurements: prProcurements,
+            designAssets: prDesign
         )
     }
 
@@ -196,25 +208,25 @@ enum MockVenueCatalog {
         ]
     }
 
-    private static var transportStaff: [StaffAllotment] {
+    private static var prStaff: [StaffAllotment] {
         [
             StaffAllotment(
                 id: UUID(uuidString: "51000004-0000-4000-8000-000000000004")!,
-                venueId: transportId,
-                title: "Route A — Airport Pickup",
-                type: .transport,
+                venueId: prId,
+                title: "Opening Press Briefing",
+                type: .pr,
                 status: .ongoing,
-                assigneeName: "Driver: Amrita Fleet",
-                startTime: .now.addingTimeInterval(-3_600)
+                assigneeName: "Comms Team A",
+                startTime: .now.addingTimeInterval(-1_800)
             ),
             StaffAllotment(
                 id: UUID(uuidString: "51000005-0000-4000-8000-000000000005")!,
-                venueId: transportId,
-                title: "Route B — Railway Station",
-                type: .transport,
-                status: .danger,
-                assigneeName: "Red Taxi Co.",
-                startTime: .now.addingTimeInterval(-1_800)
+                venueId: prId,
+                title: "VIP Interview Booth",
+                type: .pr,
+                status: .upcoming,
+                assigneeName: "Media Desk",
+                startTime: .now.addingTimeInterval(3_600)
             ),
         ]
     }
@@ -275,14 +287,14 @@ enum MockVenueCatalog {
         ]
     }
 
-    private static var transportProcurements: [ProcurementItem] {
+    private static var prProcurements: [ProcurementItem] {
         [
             ProcurementItem(
                 id: UUID(uuidString: "70100003-0000-4000-8000-000000000003")!,
-                venueId: transportId,
-                title: "Fuel top-up — Route A",
-                amountPaise: 3_500_00,
-                type: .transport,
+                venueId: prId,
+                title: "Press kit printing",
+                amountPaise: 8_500_00,
+                type: .pr,
                 isApproved: true
             ),
         ]
@@ -335,13 +347,13 @@ enum MockVenueCatalog {
         ]
     }
 
-    private static var transportDesign: [DesignAsset] {
+    private static var prDesign: [DesignAsset] {
         [
             DesignAsset(
                 id: UUID(uuidString: "D1000003-0000-4000-8000-000000000003")!,
-                venueId: transportId,
-                title: "Shuttle route map",
-                posterType: "STANDEE",
+                venueId: prId,
+                title: "Press backdrop",
+                posterType: "FLEX",
                 isApproved: true
             ),
         ]

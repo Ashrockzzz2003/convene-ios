@@ -20,8 +20,9 @@ enum Vertical: String, Codable, CaseIterable, Identifiable {
 
     /// Verticals that represent a venue's primary type. Finance and design items
     /// attach to any venue but are not venue categories themselves.
+    /// Transport is an operational vertical (routes, pickups) — not a venue.
     static let venueTypes: [Vertical] = [
-        .hall, .transport, .pr, .food, .sponsor, .misc,
+        .hall, .pr, .food, .sponsor, .misc,
     ]
 
     var id: String { rawValue }

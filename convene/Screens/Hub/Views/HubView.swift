@@ -20,6 +20,11 @@ struct HubView: View {
                         isLoading: viewModel.isLoading
                     )
 
+                    EventsSectionView(
+                        events: viewModel.events,
+                        isLoading: viewModel.isLoading
+                    )
+
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .font(.footnote)
@@ -31,13 +36,13 @@ struct HubView: View {
             }
             .background(Color.conveneBackground)
             .navigationTitle("Hub")
-            .hubVenueNavigationDestinations()
+            .hubNavigationDestinations()
             .refreshable {
-                await viewModel.loadVenues(using: appState.venueService)
+                await viewModel.load(using: appState.venueService)
             }
             .task {
-                if viewModel.venues.isEmpty {
-                    await viewModel.loadVenues(using: appState.venueService)
+                if viewModel.venues.isEmpty && viewModel.events.isEmpty {
+                    await viewModel.load(using: appState.venueService)
                 }
             }
         }
