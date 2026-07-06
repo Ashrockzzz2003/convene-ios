@@ -25,8 +25,8 @@ enum StatusUpdateCategory: String, Codable, CaseIterable {
     var tint: Color {
         switch self {
         case .info: Color.conveneAccent
-        case .warning: Color.orange
-        case .blocker: Color.red
+        case .warning: Color.googleYellow
+        case .blocker: Color.googleRed
         case .general: Color.conveneTextSecondary
         }
     }
@@ -61,10 +61,10 @@ enum StaffAllotmentStatus: String, Codable, CaseIterable {
     var tint: Color {
         switch self {
         case .upcoming: Color.conveneTextSecondary
-        case .ongoing: Color.conveneAccent
-        case .completed: Color.green
-        case .atRisk: Color.orange
-        case .danger: Color.red
+        case .ongoing: Color.googleGreen
+        case .completed: Color.googleGreen
+        case .atRisk: Color.googleYellow
+        case .danger: Color.googleRed
         }
     }
 }

@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-/// A rounded container that groups related form fields with a hairline border,
-/// mirroring the grouped inset look of Apple's own sign-in forms.
+/// A rounded container that groups related form fields with a Google-style outline.
 struct FieldCard<Content: View>: View {
     @ViewBuilder var content: Content
 

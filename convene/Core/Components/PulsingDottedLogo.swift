@@ -2,8 +2,7 @@
 //  PulsingDottedLogo.swift
 //  convene
 //
-//  A ring of dots with a travelling shimmer wrapped around a centered glyph —
-//  reminiscent of the Apple Account sign-in mark.
+//  A ring of dots with a travelling shimmer — Google four-color accent ring.
 //
 
 import SwiftUI
@@ -11,11 +10,10 @@ import SwiftUI
 struct PulsingDottedLogo: View {
     var symbol: String = "point.topleft.down.to.point.bottomright.curvepath"
     var diameter: CGFloat = 116
-    var tint: Color = .conveneAccent
 
     private let dotCount = 24
-    /// How many full revolutions the shimmer makes per second.
     private let cyclesPerSecond = 0.4
+    private let brandColors: [Color] = [.googleBlue, .googleRed, .googleYellow, .googleGreen]
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -26,9 +24,10 @@ struct PulsingDottedLogo: View {
                 ForEach(0..<dotCount, id: \.self) { index in
                     let fraction = Double(index) / Double(dotCount)
                     let intensity = pow(1 - wrappedDistance(fraction, phase), 6)
+                    let color = brandColors[index % brandColors.count]
 
                     Circle()
-                        .fill(tint)
+                        .fill(color)
                         .frame(width: dotSize, height: dotSize)
                         .scaleEffect(0.75 + 0.6 * intensity)
                         .opacity(0.25 + 0.75 * intensity)
@@ -37,8 +36,8 @@ struct PulsingDottedLogo: View {
                 }
 
                 Image(systemName: symbol)
-                    .font(.system(size: diameter * 0.3, weight: .bold))
-                    .foregroundStyle(tint)
+                    .font(.system(size: diameter * 0.3, weight: .medium))
+                    .foregroundStyle(Color.googleBlue)
             }
             .frame(width: diameter, height: diameter)
         }
@@ -49,7 +48,6 @@ struct PulsingDottedLogo: View {
     private var dotSize: CGFloat { diameter * 0.075 }
     private var ringRadius: CGFloat { diameter / 2 - dotSize / 2 - 1 }
 
-    /// Shortest normalized distance between two points on a [0, 1) loop, scaled to 0...1.
     private func wrappedDistance(_ a: Double, _ b: Double) -> Double {
         let raw = abs(a - b)
         return min(raw, 1 - raw) * 2
@@ -59,4 +57,5 @@ struct PulsingDottedLogo: View {
 #Preview {
     PulsingDottedLogo()
         .padding()
+        .background(Color.conveneBackground)
 }

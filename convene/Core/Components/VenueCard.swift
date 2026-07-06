@@ -36,12 +36,7 @@ struct VenueCard: View {
         }
         .padding(Theme.Spacing.lg)
         .frame(width: Theme.Size.venueCardWidth, alignment: .leading)
-        .background(Color.conveneSurface, in: cardShape)
-        .overlay { cardShape.strokeBorder(Color.conveneFieldBorder, lineWidth: 1) }
-    }
-
-    private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+        .conveneCardSurface()
     }
 
     private var header: some View {

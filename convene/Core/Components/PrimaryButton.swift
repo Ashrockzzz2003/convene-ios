@@ -22,7 +22,7 @@ struct PrimaryButton: View {
     let action: () -> Void
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+        RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous)
     }
 
     var body: some View {
@@ -36,15 +36,17 @@ struct PrimaryButton: View {
                         .tint(Color.conveneOnAccent)
                 }
             }
-            .font(.headline)
+            .font(.body.weight(.medium))
             .foregroundStyle(Color.conveneOnAccent)
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.controlHeight)
             .background { background }
             .clipShape(shape)
             .shadow(
-                color: Color.conveneAccent.opacity(isEnabled ? 0.35 : 0),
-                radius: 14, x: 0, y: 8
+                color: Theme.Shadow.buttonColor.opacity(isEnabled ? 1 : 0),
+                radius: Theme.Shadow.buttonRadius,
+                x: 0,
+                y: Theme.Shadow.buttonY
             )
         }
         .buttonStyle(PressableButtonStyle())
@@ -66,17 +68,7 @@ struct PrimaryButton: View {
     }
 
     @ViewBuilder private var background: some View {
-        shape
-            .fill(Color.conveneAccent.opacity(isEnabled ? 1 : 0.4))
-            .overlay {
-                shape.fill(
-                    LinearGradient(
-                        colors: [.white.opacity(0.22), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            }
+        shape.fill(Color.conveneAccent.opacity(isEnabled ? 1 : 0.45))
     }
 }
 

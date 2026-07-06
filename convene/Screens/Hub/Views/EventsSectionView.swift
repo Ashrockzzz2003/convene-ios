@@ -39,7 +39,7 @@ struct EventsSectionView: View {
     private var sectionHeader: some View {
         HStack {
             Label("Events", systemImage: "calendar")
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.medium))
                 .foregroundStyle(Color.conveneTextPrimary)
 
             Spacer()

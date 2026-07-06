@@ -290,11 +290,7 @@ struct VenueDetailView: View {
             content()
         }
         .padding(.vertical, Theme.Spacing.sm)
-        .background(Color.conveneSurface, in: RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
-                .strokeBorder(Color.conveneFieldBorder, lineWidth: 1)
-        }
+        .conveneCardSurface(cornerRadius: Theme.Radius.lg)
         .padding(.horizontal, Theme.Spacing.lg)
     }
 

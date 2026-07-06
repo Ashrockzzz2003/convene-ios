@@ -39,7 +39,7 @@ struct VenuesSectionView: View {
     private var sectionHeader: some View {
         HStack {
             Label("Venues", systemImage: "building.2")
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.medium))
                 .foregroundStyle(Color.conveneTextPrimary)
 
             Spacer()

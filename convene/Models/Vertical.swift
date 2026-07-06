@@ -72,14 +72,14 @@ enum Vertical: String, Codable, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
-        case .hall: Color(red: 0.25, green: 0.47, blue: 0.85)
-        case .transport: Color(red: 0.95, green: 0.55, blue: 0.15)
-        case .pr: Color(red: 0.85, green: 0.25, blue: 0.55)
-        case .design: Color(red: 0.60, green: 0.35, blue: 0.90)
-        case .finance: Color(red: 0.15, green: 0.65, blue: 0.45)
-        case .food: Color(red: 0.90, green: 0.35, blue: 0.25)
-        case .sponsor: Color(red: 0.85, green: 0.70, blue: 0.15)
-        case .misc: Color(red: 0.45, green: 0.50, blue: 0.55)
+        case .hall: .googleBlue
+        case .transport: .googleYellow
+        case .pr: .googleRed
+        case .design: Color(red: 0.400, green: 0.616, blue: 0.965) // lighter Google blue
+        case .finance: .googleGreen
+        case .food: .googleRed
+        case .sponsor: .googleYellow
+        case .misc: Color.conveneTextSecondary
         case .all: Color.conveneAccent
         }
     }

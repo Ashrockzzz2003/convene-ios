@@ -23,7 +23,7 @@ struct WelcomeView: View {
 
                 VStack(spacing: Theme.Spacing.md) {
                     Text(AppInfo.name)
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .font(.system(size: 36, weight: .medium))
                         .foregroundStyle(Color.conveneTextPrimary)
 
                     if AppInfo.hasTagline {
