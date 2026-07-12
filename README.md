@@ -1,6 +1,6 @@
 # Convene
 
-iOS client for **Convene** — conference operations (venues, events, transport, and more). Built with SwiftUI.
+iOS client for **Convene** — conference operations (venues, events, transport, and more). Built with SwiftUI. My first big iOS App.
 
 ## Related Projects
 
