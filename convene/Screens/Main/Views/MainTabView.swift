@@ -10,7 +10,9 @@ import SwiftUI
 enum MainTab: String, CaseIterable, Identifiable {
     case hub
     case transport
-    case profile
+    case accommodation
+    case finance
+    case posters
 
     var id: String { rawValue }
 
@@ -18,7 +20,9 @@ enum MainTab: String, CaseIterable, Identifiable {
         switch self {
         case .hub: "Hub"
         case .transport: "Transport"
-        case .profile: "Profile"
+        case .accommodation: "Stay"
+        case .finance: "Finance"
+        case .posters: "Posters"
         }
     }
 
@@ -26,12 +30,15 @@ enum MainTab: String, CaseIterable, Identifiable {
         switch self {
         case .hub: "square.grid.2x2.fill"
         case .transport: "car.fill"
-        case .profile: "person.crop.circle"
+        case .accommodation: "bed.double.fill"
+        case .finance: "indianrupeesign.circle.fill"
+        case .posters: "photo.on.rectangle.angled"
         }
     }
 }
 
 struct MainTabView: View {
+    @Environment(AppState.self) private var appState
     @State private var selectedTab: MainTab = .hub
 
     var body: some View {
@@ -48,11 +55,23 @@ struct MainTabView: View {
                 }
                 .tag(MainTab.transport)
 
-            ProfileView()
+            AccommodationView(service: appState.accommodationService)
                 .tabItem {
-                    Label(MainTab.profile.title, systemImage: MainTab.profile.systemImage)
+                    Label(MainTab.accommodation.title, systemImage: MainTab.accommodation.systemImage)
                 }
-                .tag(MainTab.profile)
+                .tag(MainTab.accommodation)
+
+            FinanceView(service: appState.financeService)
+                .tabItem {
+                    Label(MainTab.finance.title, systemImage: MainTab.finance.systemImage)
+                }
+                .tag(MainTab.finance)
+
+            PostersView(service: appState.posterService)
+                .tabItem {
+                    Label(MainTab.posters.title, systemImage: MainTab.posters.systemImage)
+                }
+                .tag(MainTab.posters)
         }
         .tint(Color.conveneAccent)
     }

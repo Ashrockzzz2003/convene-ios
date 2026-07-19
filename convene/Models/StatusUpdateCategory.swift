@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-enum StatusUpdateCategory: String, Codable, CaseIterable {
+nonisolated enum StatusUpdateCategory: String, Codable, CaseIterable, Sendable {
     case info = "INFO"
     case warning = "WARNING"
     case blocker = "BLOCKER"
@@ -41,7 +41,7 @@ enum StatusUpdateCategory: String, Codable, CaseIterable {
     }
 }
 
-enum StaffAllotmentStatus: String, Codable, CaseIterable {
+nonisolated enum StaffAllotmentStatus: String, Codable, CaseIterable, Sendable {
     case upcoming = "UPCOMING"
     case ongoing = "ONGOING"
     case completed = "COMPLETED"

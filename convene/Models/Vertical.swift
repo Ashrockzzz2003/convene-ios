@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-enum Vertical: String, Codable, CaseIterable, Identifiable {
+nonisolated enum Vertical: String, Codable, CaseIterable, Identifiable, Sendable {
     case hall = "HALL"
     case transport = "TRANSPORT"
     case pr = "PR"
