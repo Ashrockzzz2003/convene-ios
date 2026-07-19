@@ -2,8 +2,6 @@
 //  ForgotPasswordSheet.swift
 //  convene
 //
-//  Password reset flow presented from the sign-in sheet.
-//
 
 import SwiftUI
 
@@ -12,7 +10,11 @@ struct ForgotPasswordSheet: View {
     @Environment(AppState.self) private var appState
 
     @State private var viewModel: ForgotPasswordViewModel
-    @FocusState private var isEmailFocused: Bool
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case email, code, password, confirmation
+    }
 
     init(email: String = "") {
         _viewModel = State(initialValue: ForgotPasswordViewModel(email: email))
@@ -23,10 +25,13 @@ struct ForgotPasswordSheet: View {
 
         NavigationStack {
             Group {
-                if viewModel.didSend {
+                switch viewModel.step {
+                case .email:
+                    recoverForm
+                case .reset:
+                    resetForm
+                case .complete:
                     confirmation
-                } else {
-                    form
                 }
             }
             .background(Color.conveneBackground)
@@ -34,78 +39,119 @@ struct ForgotPasswordSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .tint(Color.conveneAccent)
+                    Button(viewModel.step == .complete ? "Done" : "Cancel") {
+                        dismiss()
+                    }
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.xl)
-        .onAppear { isEmailFocused = true }
     }
 
-    // MARK: - Form
-
-    private var form: some View {
+    private var recoverForm: some View {
         @Bindable var viewModel = viewModel
 
         return ScrollView {
             VStack(spacing: Theme.Spacing.xl) {
-                VStack(spacing: Theme.Spacing.sm) {
-                    Image(systemName: "lock.rotation")
-                        .font(.system(size: 44, weight: .semibold))
-                        .foregroundStyle(Color.conveneAccent)
-                        .padding(.bottom, Theme.Spacing.xs)
+                flowHeader(
+                    icon: "envelope.badge.shield.half.filled",
+                    title: "Recover your account",
+                    message: "Enter your account email. We’ll send a six-digit reset code."
+                )
 
-                    Text("Enter the email for your account and we'll send you a link to reset your password.")
-                        .font(.callout)
-                        .foregroundStyle(Color.conveneTextSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                FormField(label: "Email") {
+                    TextField("you@example.com", text: $viewModel.email)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($focusedField, equals: .email)
                 }
-                .padding(.top, Theme.Spacing.lg)
 
-                FieldCard {
-                    FieldRow(systemImage: "envelope", isActive: isEmailFocused) {
-                        TextField("Email", text: $viewModel.email)
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .submitLabel(.go)
-                            .focused($isEmailFocused)
-                            .onSubmit(submit)
-                    }
-                }
-                .font(.body)
-
-                if let errorMessage = viewModel.errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                errorMessage
             }
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.bottom, Theme.Spacing.xxxl)
+            .padding(Theme.Spacing.xl)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             PrimaryButton(
-                title: "Send Reset Link",
+                title: "Send code",
                 systemImage: "paperplane.fill",
                 isLoading: viewModel.isSubmitting,
-                isEnabled: viewModel.canSubmit,
-                action: submit
-            )
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.vertical, Theme.Spacing.md)
-            .background(.ultraThinMaterial)
+                isEnabled: viewModel.canRecover
+            ) {
+                focusedField = nil
+                Task { await viewModel.recover(using: appState.authService) }
+            }
+            .padding(Theme.Spacing.lg)
+            .background(.bar)
         }
+        .onAppear { focusedField = .email }
     }
 
-    // MARK: - Confirmation
+    private var resetForm: some View {
+        @Bindable var viewModel = viewModel
+
+        return ScrollView {
+            VStack(spacing: Theme.Spacing.xl) {
+                flowHeader(
+                    icon: "lock.rotation",
+                    title: "Choose a new password",
+                    message: "Enter the code sent to \(viewModel.email) and a new password."
+                )
+
+                VStack(spacing: Theme.Spacing.lg) {
+                    FormField(label: "Verification code") {
+                        TextField("123456", text: $viewModel.code)
+                            .keyboardType(.numberPad)
+                            .textContentType(.oneTimeCode)
+                            .focused($focusedField, equals: .code)
+                            .onChange(of: viewModel.code) { _, value in
+                                viewModel.code = String(value.filter(\.isNumber).prefix(6))
+                            }
+                    }
+
+                    FormField(label: "New password") {
+                        SecureField("At least 8 characters", text: $viewModel.newPassword)
+                            .textContentType(.newPassword)
+                            .focused($focusedField, equals: .password)
+                    }
+
+                    FormField(label: "Confirm password") {
+                        SecureField("Repeat new password", text: $viewModel.confirmPassword)
+                            .textContentType(.newPassword)
+                            .focused($focusedField, equals: .confirmation)
+                    }
+                }
+
+                if !viewModel.confirmPassword.isEmpty,
+                   viewModel.newPassword != viewModel.confirmPassword {
+                    Label("Passwords do not match.", systemImage: "exclamationmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(Color.googleRed)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                errorMessage
+            }
+            .padding(Theme.Spacing.xl)
+        }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryButton(
+                title: "Reset password",
+                systemImage: "checkmark",
+                isLoading: viewModel.isSubmitting,
+                isEnabled: viewModel.canReset
+            ) {
+                focusedField = nil
+                Task { await viewModel.reset(using: appState.authService) }
+            }
+            .padding(Theme.Spacing.lg)
+            .background(.bar)
+        }
+        .onAppear { focusedField = .code }
+    }
 
     private var confirmation: some View {
         VStack(spacing: Theme.Spacing.lg) {
@@ -113,34 +159,48 @@ struct ForgotPasswordSheet: View {
 
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 64))
-                .foregroundStyle(Color.conveneAccent)
+                .foregroundStyle(Color.googleGreen)
+                .accessibilityHidden(true)
 
-            VStack(spacing: Theme.Spacing.sm) {
-                Text("Check your email")
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(Color.conveneTextPrimary)
+            Text("Password updated")
+                .font(.title2.weight(.semibold))
 
-                Text("We sent a password reset link to \(viewModel.email).")
-                    .font(.callout)
-                    .foregroundStyle(Color.conveneTextSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("You can now sign in with your new password.")
+                .font(.callout)
+                .foregroundStyle(Color.conveneTextSecondary)
 
             Spacer()
 
-            PrimaryButton(title: "Done", systemImage: "checkmark") { dismiss() }
-                .padding(.bottom, Theme.Spacing.md)
+            PrimaryButton(title: "Back to sign in") { dismiss() }
         }
-        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(Theme.Spacing.xl)
     }
 
-    // MARK: - Actions
+    private func flowHeader(icon: String, title: String, message: String) -> some View {
+        VStack(spacing: Theme.Spacing.md) {
+            Image(systemName: icon)
+                .font(.system(size: 44, weight: .semibold))
+                .foregroundStyle(Color.conveneAccent)
+                .accessibilityHidden(true)
 
-    private func submit() {
-        guard viewModel.canSubmit else { return }
-        isEmailFocused = false
-        Task { await viewModel.sendReset(using: appState.authService) }
+            Text(title)
+                .font(.title2.weight(.semibold))
+
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(Color.conveneTextSecondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    @ViewBuilder
+    private var errorMessage: some View {
+        if let errorMessage = viewModel.errorMessage {
+            Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                .font(.footnote)
+                .foregroundStyle(Color.googleRed)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 

@@ -58,6 +58,12 @@ struct SignInSheet: View {
         .sheet(isPresented: $viewModel.showForgotPassword) {
             ForgotPasswordSheet(email: viewModel.email)
         }
+        .sheet(item: $viewModel.pendingChallenge) { challenge in
+            OTPVerificationSheet(challenge: challenge) { user in
+                appState.handleSignedIn(user)
+                dismiss()
+            }
+        }
     }
 
     // MARK: - Sections
@@ -164,7 +170,7 @@ struct SignInSheet: View {
         focusedField = nil
 
         Task {
-            if let user = await viewModel.signIn(using: appState.authService) {
+            if let user = await viewModel.login(using: appState.authService) {
                 appState.handleSignedIn(user)
                 dismiss()
             }

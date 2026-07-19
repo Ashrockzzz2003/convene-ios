@@ -10,29 +10,67 @@ import SwiftUI
 
 @Observable
 final class ForgotPasswordViewModel {
+    enum Step {
+        case email
+        case reset
+        case complete
+    }
+
     var email = ""
+    var code = ""
+    var newPassword = ""
+    var confirmPassword = ""
     var isSubmitting = false
-    var didSend = false
     var errorMessage: String?
+    var step: Step = .email
+    private(set) var challenge: AuthChallenge?
 
     init(email: String = "") {
         self.email = email
     }
 
-    var canSubmit: Bool {
+    var canRecover: Bool {
         email.isValidEmail && !isSubmitting
     }
 
-    func sendReset(using service: AuthService) async {
-        guard canSubmit else { return }
+    var canReset: Bool {
+        code.count == 6
+            && newPassword.count >= 8
+            && newPassword == confirmPassword
+            && !isSubmitting
+    }
+
+    func recover(using service: AuthService) async {
+        guard canRecover else { return }
 
         isSubmitting = true
         errorMessage = nil
         defer { isSubmitting = false }
 
         do {
-            try await service.sendPasswordReset(email: email)
-            didSend = true
+            challenge = try await service.recover(email: email)
+            step = .reset
+        } catch let error as AuthError {
+            errorMessage = error.errorDescription
+        } catch {
+            errorMessage = AuthError.unknown.errorDescription
+        }
+    }
+
+    func reset(using service: AuthService) async {
+        guard canReset, let challenge else { return }
+
+        isSubmitting = true
+        errorMessage = nil
+        defer { isSubmitting = false }
+
+        do {
+            try await service.resetPassword(
+                challenge: challenge,
+                code: code,
+                newPassword: newPassword
+            )
+            step = .complete
         } catch let error as AuthError {
             errorMessage = error.errorDescription
         } catch {

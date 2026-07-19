@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct User: Identifiable, Equatable, Codable {
+struct User: Identifiable, Equatable, Codable, Sendable {
     let id: String
     let email: String
     var displayName: String?

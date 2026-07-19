@@ -17,13 +17,14 @@ final class SignInViewModel {
     var isSubmitting = false
     var errorMessage: String?
     var showForgotPassword = false
+    var pendingChallenge: AuthChallenge?
 
     var canSubmit: Bool {
         email.isValidEmail && !password.isEmpty && !isSubmitting
     }
 
-    /// Performs sign-in. Returns the authenticated `User` on success, or `nil`.
-    func signIn(using service: AuthService) async -> User? {
+    /// Performs login and returns a user only when no OTP challenge is required.
+    func login(using service: AuthService) async -> User? {
         guard canSubmit else { return nil }
 
         isSubmitting = true
@@ -31,7 +32,12 @@ final class SignInViewModel {
         defer { isSubmitting = false }
 
         do {
-            return try await service.signIn(email: email, password: password)
+            switch try await service.login(email: email, password: password) {
+            case .authenticated(let user):
+                return user
+            case .requiresOTP(let challenge):
+                pendingChallenge = challenge
+            }
         } catch let error as AuthError {
             errorMessage = error.errorDescription
         } catch {
