@@ -147,10 +147,7 @@ struct PosterDetailView: View {
         }
     }
 
-    /// Draft → In Review → Approved rail; rejected/cancelled tint the
-    /// current step instead of advancing it.
     private var reviewProgressRail: some View {
-        let steps: [PosterStatus] = [.draft, .inReview, .approved]
         let currentIndex: Int = switch poster.status {
         case .draft: 0
         case .inReview, .rejected: 1
@@ -158,32 +155,17 @@ struct PosterDetailView: View {
         case .cancelled: -1
         }
 
-        return HStack(spacing: Theme.Spacing.xs) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                let isReached = index <= currentIndex
-                let tint: Color = if poster.status == .rejected && index == 1 {
-                    .googleRed
-                } else if poster.status == .cancelled {
-                    Color.conveneTextTertiary
-                } else if isReached {
-                    poster.status == .approved ? .googleGreen : Color.conveneAccent
-                } else {
-                    Color.conveneFieldBorder
-                }
-
-                VStack(spacing: Theme.Spacing.xxs) {
-                    Capsule()
-                        .fill(isReached ? tint : Color.conveneFieldBorder)
-                        .frame(height: 4)
-                    Text(step.displayName)
-                        .font(.caption2.weight(index == currentIndex ? .semibold : .regular))
-                        .foregroundStyle(isReached ? tint : Color.conveneTextTertiary)
-                }
-            }
-        }
-        .padding(.vertical, Theme.Spacing.xxs)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(railAccessibilityLabel)
+        return ReviewProgressRail(
+            steps: [
+                PosterStatus.draft.displayName,
+                PosterStatus.inReview.displayName,
+                PosterStatus.approved.displayName,
+            ],
+            currentIndex: currentIndex,
+            isRejected: poster.status == .rejected,
+            isCancelled: poster.status == .cancelled,
+            accessibilityLabel: railAccessibilityLabel
+        )
     }
 
     private var railAccessibilityLabel: String {
@@ -408,54 +390,12 @@ struct PosterDetailView: View {
     }
 
     private func commentRow(_ comment: PosterComment) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.md) {
-            authorAvatar(comment.authorName)
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                HStack(spacing: Theme.Spacing.sm) {
-                    Text(comment.authorName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.conveneTextPrimary)
-
-                    Text("v\(comment.version)")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.conveneAccent)
-                        .padding(.horizontal, Theme.Spacing.xs)
-                        .padding(.vertical, 1)
-                        .background(Color.conveneAccent.opacity(0.12), in: Capsule())
-
-                    Spacer()
-
-                    Text(comment.createdAt, format: .relative(presentation: .named))
-                        .font(.caption2)
-                        .foregroundStyle(Color.conveneTextTertiary)
-                }
-
-                Text(comment.message)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.conveneTextSecondary)
-            }
-        }
-        .padding(.vertical, Theme.Spacing.xxs)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(comment.authorName) on version \(comment.version): \(comment.message)"
+        ReviewCommentRow(
+            authorName: comment.authorName,
+            badge: "v\(comment.version)",
+            message: comment.message,
+            date: comment.createdAt
         )
-    }
-
-    private func authorAvatar(_ name: String) -> some View {
-        Text(initials(for: name))
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.conveneAccent)
-            .frame(width: 30, height: 30)
-            .background(Color.conveneAccent.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-    }
-
-    private func initials(for name: String) -> String {
-        let parts = name.split(separator: " ").prefix(2)
-        let letters = parts.compactMap(\.first)
-        return letters.isEmpty ? "?" : String(letters).uppercased()
     }
 
     // MARK: - Timeline
@@ -475,38 +415,13 @@ struct PosterDetailView: View {
     }
 
     private func timelineRow(_ entry: PosterTimelineEntry, isLast: Bool) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.md) {
-            VStack(spacing: 0) {
-                Image(systemName: entry.kind.systemImage)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(entry.kind.tint)
-                    .frame(width: 26, height: 26)
-                    .background(entry.kind.tint.opacity(0.12), in: Circle())
-
-                if !isLast {
-                    Rectangle()
-                        .fill(Color.conveneFieldBorder)
-                        .frame(width: 2)
-                        .frame(maxHeight: .infinity)
-                        .padding(.vertical, Theme.Spacing.xxs)
-                }
-            }
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(entry.message)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.conveneTextPrimary)
-
-                Text("\(entry.actorName) · \(entry.occurredAt.formatted(.relative(presentation: .named)))")
-                    .font(.caption)
-                    .foregroundStyle(Color.conveneTextTertiary)
-            }
-            .padding(.bottom, isLast ? 0 : Theme.Spacing.sm)
-        }
-        .listRowSeparator(.hidden)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(entry.message) By \(entry.actorName).")
+        ReviewTimelineRow(
+            systemImage: entry.kind.systemImage,
+            tint: entry.kind.tint,
+            message: entry.message,
+            footnote: "\(entry.actorName) · \(entry.occurredAt.formatted(.relative(presentation: .named)))",
+            isLast: isLast
+        )
     }
 }
 

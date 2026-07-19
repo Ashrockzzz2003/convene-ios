@@ -99,10 +99,9 @@ struct ProcurementDetailScreen: View {
 
     private func detailList(_ procurement: FinanceProcurement) -> some View {
         List {
+            statusSection(procurement)
+
             Section("Request") {
-                LabeledContent("Status") {
-                    FinanceStatusBadge(status: procurement.status)
-                }
                 LabeledContent("Amount", value: procurement.amount.formatted)
                 LabeledContent("Category", value: procurement.category)
                 LabeledContent("Venue", value: procurement.venueName)
@@ -130,20 +129,7 @@ struct ProcurementDetailScreen: View {
                 }
             }
 
-            if procurement.status == .pendingApproval {
-                Section("Decision") {
-                    Button {
-                        workflowAction = .approved
-                    } label: {
-                        Label("Approve Procurement", systemImage: "checkmark.circle")
-                    }
-                    Button(role: .destructive) {
-                        workflowAction = .rejected
-                    } label: {
-                        Label("Reject Procurement", systemImage: "xmark.circle")
-                    }
-                }
-            }
+            reviewSection(procurement)
 
             Section {
                 if procurement.comments.isEmpty {
@@ -185,46 +171,125 @@ struct ProcurementDetailScreen: View {
                 }
             }
 
-            Section("Timeline") {
-                ForEach(procurement.timeline.sorted { $0.occurredAt > $1.occurredAt }) { event in
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "circle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.tint)
-                            .padding(.top, 5)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(event.title)
-                                .font(.subheadline.weight(.medium))
-                            if let detail = event.detail {
-                                Text(detail)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
+            timelineSection(procurement)
+        }
+    }
+
+    // MARK: - Status
+
+    private func statusSection(_ procurement: FinanceProcurement) -> some View {
+        Section {
+            HStack(spacing: Theme.Spacing.md) {
+                Image(systemName: "indianrupeesign.circle.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Vertical.finance.tint)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Vertical.finance.tint.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    )
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(procurement.category)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color.conveneTextPrimary)
+                    Text(procurement.amount.formatted)
+                        .font(.caption)
+                        .foregroundStyle(Color.conveneTextSecondary)
                 }
+
+                Spacer()
+
+                FinanceStatusBadge(status: procurement.status)
+            }
+            .accessibilityElement(children: .combine)
+
+            reviewProgressRail(procurement)
+
+            if let errorMessage = viewModel.errorMessage {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
             }
         }
     }
 
-    private func commentRow(_ comment: FinanceComment) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(comment.authorName)
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Text("v\(comment.version)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            Text(comment.body)
-            Text(comment.updatedAt.formatted(date: .abbreviated, time: .shortened))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private func reviewProgressRail(_ procurement: FinanceProcurement) -> some View {
+        let currentIndex: Int = switch procurement.status {
+        case .draft: 0
+        case .pendingApproval, .rejected: 1
+        case .approved: 2
+        case .cancelled: -1
         }
+
+        let accessibilityLabel: String = switch procurement.status {
+        case .cancelled: "Review progress: cancelled"
+        case .rejected: "Review progress: rejected during approval"
+        default: "Review progress: \(procurement.status.title)"
+        }
+
+        return ReviewProgressRail(
+            steps: [
+                FinanceWorkflowStatus.draft.title,
+                FinanceWorkflowStatus.pendingApproval.title,
+                FinanceWorkflowStatus.approved.title,
+            ],
+            currentIndex: currentIndex,
+            isRejected: procurement.status == .rejected,
+            isCancelled: procurement.status == .cancelled,
+            accessibilityLabel: accessibilityLabel
+        )
+    }
+
+    // MARK: - Review actions
+
+    @ViewBuilder
+    private func reviewSection(_ procurement: FinanceProcurement) -> some View {
+        switch procurement.status {
+        case .draft, .rejected:
+            Section("Review") {
+                Button {
+                    Task {
+                        await viewModel.setStatus(.pendingApproval, procurementID: procurementID)
+                    }
+                } label: {
+                    Label("Submit for Approval", systemImage: "paperplane.fill")
+                        .foregroundStyle(Color.conveneAccent)
+                }
+                .accessibilityLabel("Submit for approval")
+            }
+        case .pendingApproval:
+            Section("Review") {
+                Button {
+                    workflowAction = .approved
+                } label: {
+                    Label("Approve", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(Color.googleGreen)
+                }
+                .accessibilityLabel("Approve procurement")
+
+                Button(role: .destructive) {
+                    workflowAction = .rejected
+                } label: {
+                    Label("Reject…", systemImage: "xmark.seal.fill")
+                }
+                .accessibilityLabel("Reject procurement")
+            }
+        case .approved, .cancelled:
+            EmptyView()
+        }
+    }
+
+    // MARK: - Comments & timeline
+
+    private func commentRow(_ comment: FinanceComment) -> some View {
+        ReviewCommentRow(
+            authorName: comment.authorName,
+            badge: "v\(comment.version)",
+            message: comment.body,
+            date: comment.updatedAt
+        )
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 commentToRemove = comment
@@ -236,8 +301,49 @@ struct ProcurementDetailScreen: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(.blue)
+            .tint(Color.conveneAccent)
         }
+    }
+
+    @ViewBuilder
+    private func timelineSection(_ procurement: FinanceProcurement) -> some View {
+        let events = procurement.timeline.sorted { $0.occurredAt > $1.occurredAt }
+
+        Section("Timeline") {
+            if events.isEmpty {
+                Text("No activity yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.conveneTextTertiary)
+            } else {
+                ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                    ReviewTimelineRow(
+                        systemImage: timelineIcon(for: event),
+                        tint: timelineTint(for: event),
+                        message: event.title,
+                        detail: event.detail,
+                        footnote: event.occurredAt.formatted(.relative(presentation: .named)),
+                        isLast: index == events.count - 1
+                    )
+                }
+            }
+        }
+    }
+
+    private func timelineIcon(for event: FinanceTimelineEvent) -> String {
+        let title = event.title.lowercased()
+        if title.contains("approved") { return "checkmark.seal.fill" }
+        if title.contains("rejected") { return "xmark.seal.fill" }
+        if title.contains("comment") { return "text.bubble.fill" }
+        if title.contains("bill") { return "doc.text.fill" }
+        if title.contains("created") || title.contains("requested") { return "plus.circle.fill" }
+        return "clock.arrow.circlepath"
+    }
+
+    private func timelineTint(for event: FinanceTimelineEvent) -> Color {
+        let title = event.title.lowercased()
+        if title.contains("approved") { return .googleGreen }
+        if title.contains("rejected") { return .googleRed }
+        return Color.conveneAccent
     }
 }
 
