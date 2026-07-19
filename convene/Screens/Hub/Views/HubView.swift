@@ -2,8 +2,8 @@
 //  HubView.swift
 //  convene
 //
-//  The Hub tab — venues and upcoming events in the same Stay-style
-//  inset-grouped list used across the rest of the app.
+//  The Hub tab — compact horizontal venue and event collections using
+//  the same card anatomy as the rest of the app.
 //
 
 import SwiftUI
@@ -40,7 +40,7 @@ struct HubView: View {
                     ProgressView("Loading hub…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    hubList
+                    hubContent
                 }
             }
             .background(Color.conveneBackground)
@@ -78,61 +78,130 @@ struct HubView: View {
         }
     }
 
-    private var hubList: some View {
-        List {
-            if let errorMessage = viewModel.errorMessage {
-                Section {
+    private var hubContent: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
+                if let errorMessage = viewModel.errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline)
                         .foregroundStyle(Color.googleRed)
+                        .padding(Theme.Spacing.lg)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .conveneFormSurface()
+                        .padding(.horizontal, Theme.Spacing.lg)
                 }
-            }
 
-            Section {
-                if filteredVenues.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
-                        .listRowBackground(Color.clear)
-                } else {
-                    ForEach(filteredVenues) { venue in
-                        NavigationLink(value: HubRoute.venue(venue.id)) {
-                            HubVenueRow(venue: venue)
+                horizontalVenueSection
+                horizontalEventSection
+            }
+            .padding(.vertical, Theme.Spacing.lg)
+        }
+    }
+
+    private var horizontalVenueSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            sectionHeader("Venues", count: filteredVenues.count, viewAllRoute: .allVenues)
+
+            if filteredVenues.isEmpty {
+                emptySection("No Venues", systemImage: "building.2")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: Theme.Spacing.md) {
+                        ForEach(filteredVenues) { venue in
+                            NavigationLink(value: HubRoute.venue(venue.id)) {
+                                HubVenueCard(venue: venue)
+                            }
+                            .buttonStyle(.plain)
+                            .containerRelativeFrame(
+                                .horizontal,
+                                count: 9,
+                                span: 4,
+                                spacing: Theme.Spacing.md
+                            )
                         }
                     }
+                    .scrollTargetLayout()
                 }
-            } header: {
-                HStack {
-                    Text("Venues")
-                    Spacer()
-                    Text("\(filteredVenues.count)")
-                }
-            }
-
-            Section {
-                if filteredEvents.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
-                        .listRowBackground(Color.clear)
-                } else {
-                    ForEach(filteredEvents) { item in
-                        NavigationLink(value: HubRoute.event(item)) {
-                            HubEventRow(item: item)
-                        }
-                    }
-                }
-            } header: {
-                HStack {
-                    Text("Events")
-                    Spacer()
-                    Text("\(filteredEvents.count)")
-                }
+                .contentMargins(.horizontal, Theme.Spacing.lg, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
+    }
+
+    private var horizontalEventSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            sectionHeader("Events", count: filteredEvents.count, viewAllRoute: .allEvents)
+
+            if filteredEvents.isEmpty {
+                emptySection("No Events", systemImage: "calendar")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: Theme.Spacing.md) {
+                        ForEach(filteredEvents) { item in
+                            NavigationLink(value: HubRoute.event(item)) {
+                                HubEventCard(item: item)
+                            }
+                            .buttonStyle(.plain)
+                            .containerRelativeFrame(
+                                .horizontal,
+                                count: 9,
+                                span: 4,
+                                spacing: Theme.Spacing.md
+                            )
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, Theme.Spacing.lg, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+            }
+        }
+    }
+
+    private func sectionHeader(_ title: String, count: Int, viewAllRoute: HubRoute) -> some View {
+        HStack(spacing: Theme.Spacing.sm) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.conveneTextPrimary)
+
+            Text("\(count)")
+                .font(.subheadline)
+                .foregroundStyle(Color.conveneTextTertiary)
+
+            Spacer()
+
+            NavigationLink(value: viewAllRoute) {
+                HStack(spacing: Theme.Spacing.xs) {
+                    Text("View All")
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.conveneAccent)
+            }
+            .accessibilityLabel("View all \(title.lowercased())")
+        }
+        .padding(.horizontal, Theme.Spacing.lg)
+    }
+
+    private func emptySection(_ title: String, systemImage: String) -> some View {
+        ContentUnavailableView(
+            title,
+            systemImage: systemImage,
+            description: Text(
+                searchText.isEmpty
+                    ? "Items will appear here when available."
+                    : "Nothing matches “\(searchText)”."
+            )
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.Spacing.lg)
     }
 }
 
-// MARK: - Rows
+// MARK: - Cards
 
-private struct HubVenueRow: View {
+private struct HubVenueCard: View {
     let venue: Venue
 
     var body: some View {
@@ -174,11 +243,13 @@ private struct HubVenueRow: View {
             .font(.caption)
             .foregroundStyle(Color.conveneTextTertiary)
         }
-        .padding(.vertical, Theme.Spacing.sm)
+        .padding(Theme.Spacing.lg)
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .conveneCardSurface()
     }
 }
 
-private struct HubEventRow: View {
+private struct HubEventCard: View {
     let item: HubEventItem
 
     private var event: VenueEvent { item.event }
@@ -228,7 +299,9 @@ private struct HubEventRow: View {
             .font(.caption)
             .foregroundStyle(Color.conveneTextTertiary)
         }
-        .padding(.vertical, Theme.Spacing.sm)
+        .padding(Theme.Spacing.lg)
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .conveneCardSurface()
     }
 }
 

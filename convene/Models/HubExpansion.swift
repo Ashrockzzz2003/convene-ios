@@ -10,6 +10,8 @@ import Foundation
 enum HubRoute: Hashable {
     case venue(UUID)
     case event(HubEventItem)
+    case allVenues
+    case allEvents
     case venueTimeline(UUID, String)
     case eventTimeline(HubEventItem)
     case notify(HubScope)

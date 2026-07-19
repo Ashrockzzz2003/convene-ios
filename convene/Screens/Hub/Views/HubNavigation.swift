@@ -29,6 +29,10 @@ extension View {
                     VenueDetailView(venueId: id)
                 case .event(let item):
                     EventDetailView(event: item.event, venueName: item.venueName)
+                case .allVenues:
+                    AllVenuesView()
+                case .allEvents:
+                    AllEventsView()
                 case .venueTimeline(let id, let name):
                     if let detail = MockVenueCatalog.detail(for: id) {
                         HubStatusDestination(
