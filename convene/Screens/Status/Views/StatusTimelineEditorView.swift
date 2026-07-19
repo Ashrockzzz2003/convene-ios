@@ -13,6 +13,7 @@ struct StatusTimelineEditorView: View {
 
     @State private var viewModel = StatusTimelineViewModel()
     @State private var editingEntry: StatusUpdateEntry?
+    @State private var entryToDelete: StatusUpdateEntry?
     @State private var isCreating = false
 
     init(
@@ -31,32 +32,41 @@ struct StatusTimelineEditorView: View {
         List {
             if let errorMessage = viewModel.errorMessage {
                 Section {
-                    Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.googleRed)
                 }
             }
 
-            ForEach(viewModel.entries) { entry in
-                timelineRow(entry)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        if entry.source == .manual {
-                            editingEntry = entry
-                        }
-                    }
-                    .swipeActions {
-                        if entry.source == .manual {
-                            Button(role: .destructive) {
-                                Task {
-                                    await viewModel.delete(entry, target: target, using: service)
-                                }
-                            } label: {
-                                Label("Delete", systemImage: "trash")
+            Section {
+                ForEach(viewModel.entries) { entry in
+                    timelineRow(entry)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if entry.source == .manual {
+                                editingEntry = entry
                             }
                         }
-                    }
+                        .swipeActions {
+                            if entry.source == .manual {
+                                Button(role: .destructive) {
+                                    entryToDelete = entry
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                        }
+                }
+            } header: {
+                HStack {
+                    Text("Updates")
+                    Spacer()
+                    Text("\(viewModel.entries.count)")
+                }
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.conveneBackground)
         .overlay {
             if viewModel.isLoading && viewModel.entries.isEmpty {
                 ProgressView("Loading updates…")
@@ -94,6 +104,27 @@ struct StatusTimelineEditorView: View {
         }
         .sheet(item: $editingEntry) { entry in
             editor(entry)
+        }
+        .confirmationDialog(
+            "Delete this status update?",
+            isPresented: Binding(
+                get: { entryToDelete != nil },
+                set: { if !$0 { entryToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete update", role: .destructive) {
+                guard let entry = entryToDelete else { return }
+                Task {
+                    await viewModel.delete(entry, target: target, using: service)
+                    entryToDelete = nil
+                }
+            }
+            Button("Keep update", role: .cancel) {
+                entryToDelete = nil
+            }
+        } message: {
+            Text("This removes the manual update from the entity timeline.")
         }
     }
 

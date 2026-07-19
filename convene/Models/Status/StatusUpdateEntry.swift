@@ -10,13 +10,18 @@ nonisolated enum StatusTarget: Hashable, Codable, Sendable {
     case event(UUID)
     case transport(UUID)
     case procurement(UUID)
-    case accommodation(UUID)
+    case bill(UUID)
+    case accommodationPool(UUID)
+    case accommodationRoom(UUID)
     case poster(UUID)
+    case staffAssignment(UUID)
 
     var id: UUID {
         switch self {
         case .venue(let id), .event(let id), .transport(let id),
-             .procurement(let id), .accommodation(let id), .poster(let id):
+             .procurement(let id), .bill(let id),
+             .accommodationPool(let id), .accommodationRoom(let id),
+             .poster(let id), .staffAssignment(let id):
             id
         }
     }
@@ -27,8 +32,11 @@ nonisolated enum StatusTarget: Hashable, Codable, Sendable {
         case .event: "Event"
         case .transport: "Transport"
         case .procurement: "Procurement"
-        case .accommodation: "Stay"
+        case .bill: "Bill"
+        case .accommodationPool: "Stay pool"
+        case .accommodationRoom: "Stay room"
         case .poster: "Poster"
+        case .staffAssignment: "Staff assignment"
         }
     }
 }
