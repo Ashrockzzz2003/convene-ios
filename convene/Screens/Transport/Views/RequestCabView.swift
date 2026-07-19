@@ -10,6 +10,7 @@ import SwiftUI
 struct RequestCabView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = RequestCabViewModel()
+    @State private var showCancelConfirmation = false
 
     var onSubmitted: () -> Void = {}
 
@@ -30,6 +31,7 @@ struct RequestCabView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else if let existing = viewModel.existingRequest {
                     existingRequestCard(existing)
+                    feedback
                 }
 
                 if viewModel.showForm {
@@ -169,6 +171,36 @@ struct RequestCabView: View {
                     Text(notes)
                         .font(.subheadline)
                         .foregroundStyle(Color.conveneTextPrimary)
+                }
+            }
+
+            if request.task.transportStatus.isActive {
+                Button(role: .destructive) {
+                    showCancelConfirmation = true
+                } label: {
+                    Label("Cancel this request", systemImage: "xmark.circle")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Theme.Size.controlHeight)
+                }
+                .buttonStyle(.bordered)
+                .tint(Color.googleRed)
+                .disabled(viewModel.isSubmitting)
+                .accessibilityHint("Cancels your cab request so you can book again")
+                .confirmationDialog(
+                    "Cancel your cab request?",
+                    isPresented: $showCancelConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("Cancel request", role: .destructive) {
+                        Task {
+                            guard let userId = requesterUserId else { return }
+                            await viewModel.cancelExisting(using: appState.cabService, requesterUserId: userId)
+                        }
+                    }
+                    Button("Keep request", role: .cancel) {}
+                } message: {
+                    Text("Transport operations will be informed. You can book a new cab afterwards.")
                 }
             }
         }

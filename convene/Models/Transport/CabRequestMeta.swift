@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct SelfServeCabRequestMeta: Codable, Equatable {
+nonisolated struct SelfServeCabRequestMeta: Codable, Equatable, Sendable {
     let kind: String
     let requesterUserId: UUID
     let pickupLocation: TransportPickupLocation
@@ -32,7 +32,7 @@ struct SelfServeCabRequestMeta: Codable, Equatable {
     }
 }
 
-struct TransportFleetMeta: Codable, Equatable {
+nonisolated struct TransportFleetMeta: Codable, Equatable, Sendable {
     var requestedBy: String
     var regNo: String
     var driverName: String
@@ -45,7 +45,7 @@ struct TransportFleetMeta: Codable, Equatable {
 }
 
 /// POST /user-requests/cab body.
-struct RequestCabBody: Encodable, Equatable {
+nonisolated struct RequestCabBody: Encodable, Equatable, Sendable {
     let pickupLocation: TransportPickupLocation
     let expectedTimeOfArrival: String
     var mapsUrl: String?
@@ -53,8 +53,16 @@ struct RequestCabBody: Encodable, Equatable {
     var forUserId: UUID?
 }
 
+/// POST /tasks/transport body — admin creates a cab task and records the
+/// fleet vehicle in one step (walk-in / phone requests).
+nonisolated struct CreateAndAllotCabBody: Equatable, Sendable {
+    var guestName: String
+    var notes: String?
+    var assignment: TransportFleetAssignment
+}
+
 /// Admin fleet assignment payload (transport ops meta on a task).
-struct TransportFleetAssignment: Equatable {
+nonisolated struct TransportFleetAssignment: Equatable, Sendable {
     var requestedBy: String
     var regNo: String
     var driverName: String
@@ -64,6 +72,12 @@ struct TransportFleetAssignment: Equatable {
     var expectedTimeOfArrival: String
     var pickupLocation: TransportPickupLocation
     var mapsUrl: String?
+
+    /// All mandatory fleet fields captured.
+    var isComplete: Bool {
+        ![requestedBy, regNo, driverName, driverContact, carModel]
+            .contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
 
     var asFleetMeta: TransportFleetMeta {
         TransportFleetMeta(

@@ -9,25 +9,29 @@ import Foundation
 import SwiftUI
 
 /// Task row from GET /tasks (subset used by transport).
-struct StaffAllotmentTask: Identifiable, Equatable {
+nonisolated struct StaffAllotmentTask: Identifiable, Equatable, Sendable {
     let id: UUID
-    let title: String
-    let desc: String?
-    let statusUpdatesSummary: String
+    var title: String
+    var desc: String?
+    var statusUpdatesSummary: String
     let vertical: Vertical
     let isOffline: Bool
-    let startTime: Date?
-    let endTime: Date?
-    let selfServeMeta: SelfServeCabRequestMeta?
-    let fleetMeta: TransportFleetMeta?
-    let status: StaffAllotmentStatus?
-    let assigneeUserId: UUID?
+    var startTime: Date?
+    var endTime: Date?
+    var selfServeMeta: SelfServeCabRequestMeta?
+    var fleetMeta: TransportFleetMeta?
+    var status: StaffAllotmentStatus?
+    var assigneeUserId: UUID?
     let createdAt: Date
-    let updatedAt: Date
+    var updatedAt: Date
+    /// Backend TRANSPORT_REQUEST_STATUS column for cab lifecycle.
+    var transportStatus: TransportRequestStatus = .new
+    /// Set when transportStatus is .cancelled.
+    var cancellationReason: String? = nil
 }
 
 /// GET /user-requests/my — task plus cab-specific fields.
-struct CabUserRequest: Identifiable, Equatable {
+nonisolated struct CabUserRequest: Identifiable, Equatable, Sendable {
     let task: StaffAllotmentTask
     let pickupAssigned: Bool
     let assigneeUserId: UUID?
@@ -41,19 +45,29 @@ struct CabUserRequest: Identifiable, Equatable {
     }
 
     var statusTint: Color {
-        if isCabArranged { return .googleGreen }
-        if isExpectedPickupTimePast { return .googleYellow }
-        return .conveneAccent
+        switch task.transportStatus {
+        case .done: return .googleGreen
+        case .cancelled: return .googleRed
+        case .new, .allotted:
+            if isCabArranged { return .googleGreen }
+            if isExpectedPickupTimePast { return .googleYellow }
+            return .conveneAccent
+        }
     }
 
     var statusLabel: String {
-        if isCabArranged { return "Cab arranged" }
-        if isExpectedPickupTimePast { return "Pickup time passed" }
-        return "Awaiting assignment"
+        switch task.transportStatus {
+        case .done: return "Trip completed"
+        case .cancelled: return "Cancelled"
+        case .new, .allotted:
+            if isCabArranged { return "Cab arranged" }
+            if isExpectedPickupTimePast { return "Pickup time passed" }
+            return "Awaiting assignment"
+        }
     }
 }
 
-enum TransportMeta {
+nonisolated enum TransportMeta {
     static func isFleetRecorded(in meta: TransportFleetMeta?) -> Bool {
         guard let meta else { return false }
         let eta = ISO8601DateFormatter().date(from: meta.expectedTimeOfArrival)

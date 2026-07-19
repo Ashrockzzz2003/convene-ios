@@ -16,8 +16,6 @@ struct AssignCabSheet: View {
     @State private var isSubmitting = false
     @State private var errorMessage: String?
 
-    private let isoFormatter = ISO8601DateFormatter()
-
     init(task: StaffAllotmentTask, onAssign: @escaping (TransportFleetAssignment) async -> Bool) {
         self.task = task
         self.onAssign = onAssign
@@ -31,52 +29,7 @@ struct AssignCabSheet: View {
                     requestSummary
 
                     FormSectionCard(title: "Fleet / vendor cab") {
-                        FormField(label: "Requested by") {
-                            TextField("Name or desk label", text: $assignment.requestedBy)
-                        }
-                        FormField(label: "Registration number") {
-                            TextField("TN 09 AB 1234", text: $assignment.regNo)
-                                .textInputAutocapitalization(.characters)
-                        }
-                        FormField(label: "Car model") {
-                            TextField("Innova, Etios…", text: $assignment.carModel)
-                        }
-                        FormField(label: "Car type") {
-                            Picker("", selection: $assignment.carType) {
-                                ForEach(TransportCarType.allCases) { type in
-                                    Text(type.displayName).tag(type)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .labelsHidden()
-                        }
-                        FormField(label: "Driver name") {
-                            TextField("Driver full name", text: $assignment.driverName)
-                        }
-                        FormField(label: "Driver contact") {
-                            TextField("+91 …", text: $assignment.driverContact)
-                                .keyboardType(.phonePad)
-                        }
-                        FormField(label: "Pickup location") {
-                            Picker("", selection: $assignment.pickupLocation) {
-                                ForEach(TransportPickupLocation.allCases) { location in
-                                    Text(location.displayName).tag(location)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .labelsHidden()
-                        }
-                        FormField(label: "Expected arrival") {
-                            DatePicker("", selection: expectedDateBinding, displayedComponents: [.date, .hourAndMinute])
-                                .labelsHidden()
-                                .datePickerStyle(.compact)
-                                .tint(Color.conveneAccent)
-                        }
-                        FormField(label: "Maps link", isOptional: true) {
-                            TextField("https://maps.google.com/…", text: mapsUrlBinding)
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                        }
+                        TransportFleetFormFields(assignment: $assignment)
                     }
 
                     if let errorMessage {
@@ -117,29 +70,7 @@ struct AssignCabSheet: View {
     }
 
     private var canSubmit: Bool {
-        !assignment.requestedBy.trimmed.isEmpty
-            && !assignment.regNo.trimmed.isEmpty
-            && !assignment.driverName.trimmed.isEmpty
-            && !assignment.driverContact.trimmed.isEmpty
-            && !assignment.carModel.trimmed.isEmpty
-    }
-
-    private var expectedDateBinding: Binding<Date> {
-        Binding(
-            get: {
-                isoFormatter.date(from: assignment.expectedTimeOfArrival) ?? .now
-            },
-            set: { newValue in
-                assignment.expectedTimeOfArrival = isoFormatter.string(from: newValue)
-            }
-        )
-    }
-
-    private var mapsUrlBinding: Binding<String> {
-        Binding(
-            get: { assignment.mapsUrl ?? "" },
-            set: { assignment.mapsUrl = $0.trimmed.isEmpty ? nil : $0.trimmed }
-        )
+        assignment.isComplete
     }
 
     private var requestSummary: some View {
@@ -173,6 +104,81 @@ struct AssignCabSheet: View {
         } else {
             errorMessage = "Assignment failed. Try again."
         }
+    }
+}
+
+/// Shared fleet / vendor form fields — used by AssignCabSheet and the
+/// admin create-and-allot flow.
+struct TransportFleetFormFields: View {
+    @Binding var assignment: TransportFleetAssignment
+
+    private let isoFormatter = ISO8601DateFormatter()
+
+    var body: some View {
+        FormField(label: "Requested by") {
+            TextField("Name or desk label", text: $assignment.requestedBy)
+        }
+        FormField(label: "Registration number") {
+            TextField("TN 09 AB 1234", text: $assignment.regNo)
+                .textInputAutocapitalization(.characters)
+        }
+        FormField(label: "Car model") {
+            TextField("Innova, Etios…", text: $assignment.carModel)
+        }
+        FormField(label: "Car type") {
+            Picker("", selection: $assignment.carType) {
+                ForEach(TransportCarType.allCases) { type in
+                    Text(type.displayName).tag(type)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+        }
+        FormField(label: "Driver name") {
+            TextField("Driver full name", text: $assignment.driverName)
+        }
+        FormField(label: "Driver contact") {
+            TextField("+91 …", text: $assignment.driverContact)
+                .keyboardType(.phonePad)
+        }
+        FormField(label: "Pickup location") {
+            Picker("", selection: $assignment.pickupLocation) {
+                ForEach(TransportPickupLocation.allCases) { location in
+                    Text(location.displayName).tag(location)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+        }
+        FormField(label: "Expected arrival") {
+            DatePicker("", selection: expectedDateBinding, displayedComponents: [.date, .hourAndMinute])
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .tint(Color.conveneAccent)
+        }
+        FormField(label: "Maps link", isOptional: true) {
+            TextField("https://maps.google.com/…", text: mapsUrlBinding)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+        }
+    }
+
+    private var expectedDateBinding: Binding<Date> {
+        Binding(
+            get: {
+                isoFormatter.date(from: assignment.expectedTimeOfArrival) ?? .now
+            },
+            set: { newValue in
+                assignment.expectedTimeOfArrival = isoFormatter.string(from: newValue)
+            }
+        )
+    }
+
+    private var mapsUrlBinding: Binding<String> {
+        Binding(
+            get: { assignment.mapsUrl ?? "" },
+            set: { assignment.mapsUrl = $0.trimmed.isEmpty ? nil : $0.trimmed }
+        )
     }
 }
 
