@@ -52,6 +52,11 @@ struct RequestCabView: View {
                 await viewModel.loadExisting(using: appState.cabService, requesterUserId: userId)
             }
         }
+        .refreshable {
+            if let userId = requesterUserId {
+                await viewModel.loadExisting(using: appState.cabService, requesterUserId: userId)
+            }
+        }
     }
 
     private var requesterUserId: UUID? {
