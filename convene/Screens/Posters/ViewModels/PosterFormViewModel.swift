@@ -55,7 +55,7 @@ final class PosterFormViewModel {
     }
 
     var navigationTitle: String {
-        mode.isEditing ? "Edit Poster" : "New Poster"
+        mode.isEditing ? "Edit Request" : "New PR Request"
     }
 
     var canSave: Bool {

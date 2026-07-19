@@ -2,8 +2,9 @@
 //  PostersView.swift
 //  convene
 //
-//  Posters tab root — searchable, filterable catalog of event/venue
-//  posters with drill-down detail and a create sheet.
+//  PR tab root — posters, banners, and other publicity artwork.
+//  Searchable, filterable catalog with drill-down detail and a create
+//  sheet, styled after the Stay tab.
 //
 //  The service is injected through the initializer so the parent shell
 //  (e.g. AppState wiring in MainTabView) can supply a real implementation;
@@ -25,87 +26,89 @@ struct PostersView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            content
-                .background(Color.conveneBackground)
-                .navigationTitle("Posters")
-                .navigationBarTitleDisplayMode(.large)
-                .searchable(
-                    text: $viewModel.searchText,
-                    placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search posters, venues, events"
-                )
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        filterMenu
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            showCreateSheet = true
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("New poster")
-                    }
+            Group {
+                if viewModel.isLoading && !viewModel.hasLoadedOnce {
+                    ProgressView("Loading PR…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityLabel("Loading PR requests")
+                } else if let errorMessage = viewModel.errorMessage, viewModel.posters.isEmpty {
+                    errorState(errorMessage)
+                } else if viewModel.posters.isEmpty && viewModel.hasLoadedOnce {
+                    emptyState
+                } else {
+                    posterList
                 }
-                .navigationDestination(for: Poster.self) { poster in
-                    PosterDetailView(poster: poster, service: service)
-                }
-                .sheet(isPresented: $showCreateSheet) {
-                    PosterFormSheet(service: service) {
-                        Task { await viewModel.refreshQuietly(using: service) }
+            }
+            .background(Color.conveneBackground)
+            .navigationTitle("PR")
+            .searchable(
+                text: $viewModel.searchText,
+                prompt: "Posters, banners, venues or events"
+            )
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    filterMenu
+                    Button {
+                        showCreateSheet = true
+                    } label: {
+                        Image(systemName: "plus")
                     }
+                    .accessibilityLabel("New PR request")
                 }
-                .refreshable {
+            }
+            .navigationDestination(for: Poster.self) { poster in
+                PosterDetailView(poster: poster, service: service)
+            }
+            .sheet(isPresented: $showCreateSheet) {
+                PosterFormSheet(service: service) {
+                    Task { await viewModel.refreshQuietly(using: service) }
+                }
+            }
+            .refreshable {
+                await viewModel.load(using: service)
+            }
+            .task {
+                if !viewModel.hasLoadedOnce {
                     await viewModel.load(using: service)
                 }
-                .task {
-                    if !viewModel.hasLoadedOnce {
-                        await viewModel.load(using: service)
-                    }
+            }
+            .onChange(of: path) { _, newPath in
+                if newPath.isEmpty {
+                    Task { await viewModel.refreshQuietly(using: service) }
                 }
-                .onChange(of: path) { _, newPath in
-                    if newPath.isEmpty {
-                        Task { await viewModel.refreshQuietly(using: service) }
-                    }
-                }
+            }
         }
         .tint(Color.conveneAccent)
     }
 
-    // MARK: - Content states
-
-    @ViewBuilder
-    private var content: some View {
-        if viewModel.isLoading && !viewModel.hasLoadedOnce {
-            loadingState
-        } else if let errorMessage = viewModel.errorMessage, viewModel.posters.isEmpty {
-            errorState(errorMessage)
-        } else if viewModel.posters.isEmpty && viewModel.hasLoadedOnce {
-            emptyState
-        } else if viewModel.filteredPosters.isEmpty {
-            noResultsState
-        } else {
-            posterList
-        }
-    }
+    // MARK: - List
 
     private var posterList: some View {
         List {
-            if viewModel.hasActiveFilters {
-                activeFiltersRow
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+            if let error = viewModel.errorMessage {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Color.googleRed)
+                }
             }
 
             Section {
-                ForEach(viewModel.filteredPosters) { poster in
-                    NavigationLink(value: poster) {
-                        PosterRowView(poster: poster)
+                if viewModel.filteredPosters.isEmpty {
+                    noResultsRow
+                        .listRowBackground(Color.clear)
+                } else {
+                    ForEach(viewModel.filteredPosters) { poster in
+                        NavigationLink(value: poster) {
+                            PosterRowView(poster: poster)
+                        }
                     }
                 }
-            } footer: {
-                Text(countSummary)
-                    .accessibilityLabel(countSummary)
+            } header: {
+                HStack {
+                    Text("Requests")
+                    Spacer()
+                    Text("\(viewModel.filteredPosters.count)")
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -113,40 +116,13 @@ struct PostersView: View {
         .animation(.default, value: viewModel.filteredPosters)
     }
 
-    private var countSummary: String {
-        let count = viewModel.filteredPosters.count
-        return count == 1 ? "1 poster" : "\(count) posters"
-    }
+    // MARK: - States
 
-    private var loadingState: some View {
-        VStack(spacing: Theme.Spacing.md) {
-            ProgressView()
-            Text("Loading posters…")
-                .font(.subheadline)
-                .foregroundStyle(Color.conveneTextSecondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityLabel("Loading posters")
-    }
-
-    private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No Posters Yet", systemImage: "photo.on.rectangle.angled")
-        } description: {
-            Text("Request artwork for a venue or event and it will show up here.")
-        } actions: {
-            Button("New Poster") {
-                showCreateSheet = true
-            }
-            .buttonStyle(.borderedProminent)
-        }
-    }
-
-    private var noResultsState: some View {
+    private var noResultsRow: some View {
         ContentUnavailableView {
             Label("No Matches", systemImage: "line.3.horizontal.decrease.circle")
         } description: {
-            Text("No posters match the current search or filters.")
+            Text("No requests match the current search or filters.")
         } actions: {
             if viewModel.hasActiveFilters {
                 Button("Clear Filters") {
@@ -156,9 +132,22 @@ struct PostersView: View {
         }
     }
 
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No PR Requests", systemImage: "photo.on.rectangle.angled")
+        } description: {
+            Text("Request a poster or banner for a venue or event and it will show up here.")
+        } actions: {
+            Button("New Request") {
+                showCreateSheet = true
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
     private func errorState(_ message: String) -> some View {
         ContentUnavailableView {
-            Label("Couldn't Load Posters", systemImage: "wifi.exclamationmark")
+            Label("Couldn't Load PR", systemImage: "wifi.exclamationmark")
         } description: {
             Text(message)
         } actions: {
@@ -206,51 +195,18 @@ struct PostersView: View {
             Image(
                 systemName: viewModel.hasActiveFilters
                     ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle"
+                    : "line.3.horizontal.decrease"
             )
         }
         .accessibilityLabel(
-            viewModel.hasActiveFilters ? "Filter posters, filters active" : "Filter posters"
+            viewModel.hasActiveFilters ? "Filter requests, filters active" : "Filter requests"
         )
-    }
-
-    private var activeFiltersRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Spacing.sm) {
-                if let status = viewModel.statusFilter {
-                    filterChip(status.displayName) { viewModel.statusFilter = nil }
-                }
-                if let type = viewModel.typeFilter {
-                    filterChip(type.displayName) { viewModel.typeFilter = nil }
-                }
-                if let venue = viewModel.venueFilter {
-                    filterChip(venue.name) { viewModel.venueFilter = nil }
-                }
-            }
-        }
-    }
-
-    private func filterChip(_ title: String, onRemove: @escaping () -> Void) -> some View {
-        Button(action: onRemove) {
-            HStack(spacing: Theme.Spacing.xs) {
-                Text(title)
-                    .font(.caption.weight(.medium))
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.semibold))
-            }
-            .foregroundStyle(Color.conveneAccent)
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, Theme.Spacing.xs)
-            .background(Color.conveneAccent.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Remove \(title) filter")
     }
 }
 
 // MARK: - Previews
 
-#Preview("Posters") {
+#Preview("PR") {
     PostersView()
 }
 

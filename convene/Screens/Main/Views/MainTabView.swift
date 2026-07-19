@@ -22,7 +22,7 @@ enum MainTab: String, CaseIterable, Identifiable {
         case .transport: "Transport"
         case .accommodation: "Stay"
         case .finance: "Finance"
-        case .posters: "Posters"
+        case .posters: "PR"
         }
     }
 
@@ -32,7 +32,7 @@ enum MainTab: String, CaseIterable, Identifiable {
         case .transport: "car.fill"
         case .accommodation: "bed.double.fill"
         case .finance: "indianrupeesign.circle.fill"
-        case .posters: "photo.on.rectangle.angled"
+        case .posters: "megaphone.fill"
         }
     }
 }
