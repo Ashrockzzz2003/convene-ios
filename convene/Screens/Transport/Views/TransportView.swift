@@ -2,7 +2,7 @@
 //  TransportView.swift
 //  convene
 //
-//  Transport tab — cab requests list with a single "New" FAB menu that
+//  Transport tab — cab requests list with a toolbar "New" menu that
 //  covers both guest booking and the admin create-and-allot flow.
 //
 
@@ -17,17 +17,14 @@ struct TransportView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
-                CabsAdminView(refreshToken: refreshToken)
-
-                newRequestMenu
-                    .padding(.trailing, Theme.Spacing.lg)
-                    .padding(.bottom, Theme.Spacing.lg)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.conveneBackground)
-            .navigationTitle("Transport")
-            .navigationBarTitleDisplayMode(.large)
+            CabsAdminView(
+                refreshToken: refreshToken,
+                onBookCab: { showRequestCab = true },
+                onCreateAndAllot: { showCreateCabTask = true }
+            )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.conveneBackground)
+                .navigationTitle("Transport")
             .sheet(isPresented: $showRequestCab) {
                 RequestCabSheet {
                     refreshToken += 1
@@ -39,38 +36,6 @@ struct TransportView: View {
                 }
             }
         }
-    }
-
-    private var newRequestMenu: some View {
-        Menu {
-            Button {
-                showRequestCab = true
-            } label: {
-                Label("Book a cab", systemImage: "person.fill.badge.plus")
-            }
-
-            Button {
-                showCreateCabTask = true
-            } label: {
-                Label("Create & allot directly", systemImage: "car.badge.plus")
-            }
-        } label: {
-            Label("New", systemImage: "plus")
-                .font(.body.weight(.medium))
-                .foregroundStyle(Color.conveneOnAccent)
-                .padding(.horizontal, Theme.Spacing.lg)
-                .padding(.vertical, Theme.Spacing.md)
-                .background(Color.conveneAccent, in: Capsule())
-                .shadow(
-                    color: Theme.Shadow.buttonColor,
-                    radius: Theme.Shadow.buttonRadius,
-                    x: 0,
-                    y: Theme.Shadow.buttonY
-                )
-        }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel("New cab request")
-        .accessibilityHint("Book a cab or create and allot one directly")
     }
 }
 

@@ -22,15 +22,19 @@ struct FinanceView: View {
                     content
                 }
             }
+            .background(Color.conveneBackground)
             .navigationTitle("Finance")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if viewModel.selectedSection == .bills {
+                    if viewModel.selectedSection == .procurements {
+                        statusFilterMenu
+                    } else {
                         Button {
                             isCreatingBill = true
                         } label: {
-                            Label("New Bill", systemImage: "plus")
+                            Image(systemName: "plus")
                         }
+                        .accessibilityLabel("New bill")
                     }
                 }
             }
@@ -85,11 +89,37 @@ struct FinanceView: View {
         }
     }
 
+    private var statusFilterMenu: some View {
+        Menu {
+            Button("All statuses") { viewModel.statusFilter = nil }
+            Divider()
+            ForEach(FinanceWorkflowStatus.allCases) { status in
+                Button {
+                    viewModel.statusFilter = status
+                } label: {
+                    if viewModel.statusFilter == status {
+                        Label(status.title, systemImage: "checkmark")
+                    } else {
+                        Text(status.title)
+                    }
+                }
+            }
+        } label: {
+            Image(
+                systemName: viewModel.statusFilter == nil
+                    ? "line.3.horizontal.decrease"
+                    : "line.3.horizontal.decrease.circle.fill"
+            )
+        }
+        .accessibilityLabel("Filter procurements")
+    }
+
     private var procurementList: some View {
         List {
             Section {
                 if viewModel.filteredProcurements.isEmpty {
                     ContentUnavailableView.search(text: viewModel.searchText)
+                        .listRowBackground(Color.clear)
                 } else {
                     ForEach(viewModel.filteredProcurements) { procurement in
                         NavigationLink {
@@ -104,52 +134,41 @@ struct FinanceView: View {
                 }
             } header: {
                 HStack {
-                    Text("\(viewModel.filteredProcurements.count) requests")
+                    Text(viewModel.statusFilter?.title ?? "Requests")
                     Spacer()
-                    Menu {
-                        Button("All statuses") {
-                            viewModel.statusFilter = nil
-                        }
-                        Divider()
-                        ForEach(FinanceWorkflowStatus.allCases) { status in
-                            Button {
-                                viewModel.statusFilter = status
-                            } label: {
-                                if viewModel.statusFilter == status {
-                                    Label(status.title, systemImage: "checkmark")
-                                } else {
-                                    Text(status.title)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label(
-                            viewModel.statusFilter?.title ?? "Status",
-                            systemImage: "line.3.horizontal.decrease.circle"
-                        )
-                        .textCase(nil)
-                    }
+                    Text("\(viewModel.filteredProcurements.count)")
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var billList: some View {
         List {
-            if viewModel.filteredBills.isEmpty {
-                ContentUnavailableView.search(text: viewModel.searchText)
-            } else {
-                ForEach(viewModel.filteredBills) { bill in
-                    NavigationLink {
-                        BillDetailScreen(billID: bill.id, viewModel: viewModel)
-                    } label: {
-                        BillRow(bill: bill)
+            Section {
+                if viewModel.filteredBills.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                        .listRowBackground(Color.clear)
+                } else {
+                    ForEach(viewModel.filteredBills) { bill in
+                        NavigationLink {
+                            BillDetailScreen(billID: bill.id, viewModel: viewModel)
+                        } label: {
+                            BillRow(bill: bill)
+                        }
                     }
+                }
+            } header: {
+                HStack {
+                    Text("Bills")
+                    Spacer()
+                    Text("\(viewModel.filteredBills.count)")
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var searchPrompt: String {
@@ -163,9 +182,44 @@ struct FinanceStatusBadge: View {
     let status: FinanceWorkflowStatus
 
     var body: some View {
-        Label(status.title, systemImage: status.systemImage)
-            .font(.caption.weight(.semibold))
+        Text(status.title)
+            .font(.caption2.weight(.semibold))
             .foregroundStyle(status.tint)
+            .padding(.horizontal, Theme.Spacing.sm)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(status.tint.opacity(0.12), in: Capsule())
+            .accessibilityLabel("Status: \(status.title)")
+    }
+}
+
+struct BillStatusBadge: View {
+    let status: BillStatus
+
+    var body: some View {
+        Text(status.title)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(status.tint)
+            .padding(.horizontal, Theme.Spacing.sm)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(status.tint.opacity(0.12), in: Capsule())
+            .accessibilityLabel("Status: \(status.title)")
+    }
+}
+
+struct FinanceMetric: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(Color.conveneTextTertiary)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.conveneTextPrimary)
+                .lineLimit(1)
+        }
     }
 }
 
@@ -173,48 +227,113 @@ private struct ProcurementRow: View {
     let procurement: FinanceProcurement
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(procurement.title)
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(procurement.title)
+                        .font(.headline)
+                        .foregroundStyle(Color.conveneTextPrimary)
+
+                    Label(
+                        "\(procurement.vendorName) · \(procurement.venueName)",
+                        systemImage: "storefront"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Color.conveneTextSecondary)
+                    .lineLimit(1)
+                }
+
                 Spacer()
-                Text(procurement.amount.formatted)
-                    .font(.subheadline.weight(.semibold))
+
+                FinanceStatusBadge(status: procurement.status)
             }
-            Text("\(procurement.vendorName) · \(procurement.venueName)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            FinanceStatusBadge(status: procurement.status)
+
+            HStack(spacing: Theme.Spacing.xl) {
+                FinanceMetric(title: "Amount", value: procurement.amount.formatted)
+                FinanceMetric(
+                    title: "Needed by",
+                    value: procurement.neededBy.formatted(date: .abbreviated, time: .omitted)
+                )
+            }
+
+            Divider()
+
+            HStack(spacing: Theme.Spacing.sm) {
+                Image(systemName: "clock.arrow.circlepath")
+                Text("Requested by \(procurement.requestedBy)")
+                    .lineLimit(1)
+                Spacer()
+                Text(procurement.updatedAt, style: .relative)
+            }
+            .font(.caption)
+            .foregroundStyle(Color.conveneTextTertiary)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Theme.Spacing.sm)
     }
 }
 
 struct BillRow: View {
     let bill: FinanceBill
 
+    private var isOverdue: Bool {
+        bill.dueOn < .now && bill.status != .paid && bill.status != .cancelled
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(bill.billNumber)
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(bill.billNumber)
+                        .font(.headline)
+                        .foregroundStyle(Color.conveneTextPrimary)
+
+                    Label(bill.vendorName, systemImage: "storefront")
+                        .font(.caption)
+                        .foregroundStyle(Color.conveneTextSecondary)
+                        .lineLimit(1)
+                }
+
                 Spacer()
-                Text(bill.amount.formatted)
-                    .font(.subheadline.weight(.semibold))
+
+                BillStatusBadge(status: bill.status)
             }
-            Text(bill.vendorName)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack {
-                Text(bill.status.title)
+
+            HStack(spacing: Theme.Spacing.xl) {
+                FinanceMetric(title: "Amount", value: bill.amount.formatted)
+                FinanceMetric(
+                    title: "Due",
+                    value: bill.dueOn.formatted(date: .abbreviated, time: .omitted)
+                )
+            }
+
+            Divider()
+
+            HStack(spacing: Theme.Spacing.sm) {
+                Image(systemName: "clock.arrow.circlepath")
+                Text(
+                    isOverdue
+                        ? "Overdue"
+                        : "Due \(bill.dueOn.formatted(.relative(presentation: .named)))"
+                )
+                .lineLimit(1)
                 Spacer()
-                Text("Due \(bill.dueOn.formatted(date: .abbreviated, time: .omitted))")
+                Text(bill.updatedAt, style: .relative)
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(isOverdue ? Color.googleRed : Color.conveneTextTertiary)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Theme.Spacing.sm)
+    }
+}
+
+extension BillStatus {
+    var tint: Color {
+        switch self {
+        case .draft: Color.conveneTextSecondary
+        case .submitted: .googleYellow
+        case .paid: .googleGreen
+        case .cancelled: Color.conveneTextTertiary
+        }
     }
 }
 

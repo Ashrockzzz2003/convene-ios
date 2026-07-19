@@ -2,8 +2,9 @@
 //  CabsAdminView.swift
 //  convene
 //
-//  Admin workflow — transport staff allotment tasks, status filters,
-//  and fleet assignment.
+//  Admin workflow — transport staff allotment tasks, status filter,
+//  and fleet assignment. Styled after the Stay tab: inset-grouped list,
+//  metric columns, divider + activity footer, toolbar filter menu.
 //
 
 import SwiftUI
@@ -12,6 +13,8 @@ struct CabsAdminView: View {
     /// Parent bumps this after a sheet mutates data; the list reloads in
     /// place, keeping scroll position and the selected filter.
     var refreshToken = 0
+    var onBookCab: () -> Void = {}
+    var onCreateAndAllot: () -> Void = {}
 
     @Environment(AppState.self) private var appState
     @State private var viewModel = CabsAdminViewModel()
@@ -30,6 +33,12 @@ struct CabsAdminView: View {
                 }
             } else {
                 requestList
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                filterMenu
+                newRequestMenu
             }
         }
         .refreshable {
@@ -54,20 +63,21 @@ struct CabsAdminView: View {
         }
     }
 
+    // MARK: - List
+
     private var requestList: some View {
-        ScrollView {
-            LazyVStack(spacing: Theme.Spacing.md) {
-                filterChips
-
-                if let errorMessage = viewModel.errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
+        List {
+            if let error = viewModel.errorMessage {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.googleRed)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            }
 
+            Section {
                 if viewModel.filteredTasks.isEmpty {
                     emptyFilterState
+                        .listRowBackground(Color.clear)
                 } else {
                     ForEach(viewModel.filteredTasks) { task in
                         NavigationLink {
@@ -75,73 +85,24 @@ struct CabsAdminView: View {
                                 await viewModel.load(using: appState.cabService)
                             }
                         } label: {
-                            CabTaskCard(task: task) {
+                            CabTaskRow(task: task) {
                                 taskToAssign = task
                             }
                         }
-                        .buttonStyle(.plain)
                         .accessibilityHint("Opens request details")
                     }
                 }
-            }
-            .padding(Theme.Spacing.lg)
-            // Keeps the last card clear of the floating "New" button.
-            .padding(.bottom, Theme.Spacing.xxxl + Theme.Spacing.xl)
-        }
-    }
-
-    private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Spacing.sm) {
-                filterChip(nil, label: "All")
-
-                ForEach(TransportRequestStatus.allCases) { status in
-                    filterChip(status, label: status.displayName)
+            } header: {
+                HStack {
+                    Text(viewModel.statusFilter?.displayName ?? "Requests")
+                    Spacer()
+                    Text("\(viewModel.filteredTasks.count)")
                 }
             }
         }
-        .scrollClipDisabled()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Filter requests by status")
-    }
-
-    private func filterChip(_ status: TransportRequestStatus?, label: String) -> some View {
-        let isSelected = viewModel.statusFilter == status
-        let count = viewModel.count(for: status)
-
-        return Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                viewModel.statusFilter = status
-            }
-        } label: {
-            HStack(spacing: Theme.Spacing.xs) {
-                if let status {
-                    Circle()
-                        .fill(status.tint)
-                        .frame(width: 7, height: 7)
-                        .accessibilityHidden(true)
-                }
-                Text(label)
-                Text("\(count)")
-                    .foregroundStyle(isSelected ? Color.conveneOnAccent.opacity(0.85) : Color.conveneTextTertiary)
-            }
-            .font(.subheadline.weight(isSelected ? .semibold : .regular))
-            .foregroundStyle(isSelected ? Color.conveneOnAccent : Color.conveneTextPrimary)
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, Theme.Spacing.sm)
-            .background(
-                isSelected ? Color.conveneAccent : Color.conveneSurface,
-                in: Capsule()
-            )
-            .overlay {
-                if !isSelected {
-                    Capsule().strokeBorder(Color.conveneFieldBorder, lineWidth: 1)
-                }
-            }
-        }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel("\(label), \(count) requests")
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .animation(.default, value: viewModel.filteredTasks)
     }
 
     private var emptyFilterState: some View {
@@ -153,13 +114,54 @@ struct CabsAdminView: View {
         } description: {
             Text("Requests with this status will appear here.")
         }
-        .padding(.top, Theme.Spacing.xl)
+    }
+
+    // MARK: - Filter
+
+    private var newRequestMenu: some View {
+        Menu {
+            Button(action: onBookCab) {
+                Label("Book a cab", systemImage: "person.fill.badge.plus")
+            }
+            Button(action: onCreateAndAllot) {
+                Label("Create & allot directly", systemImage: "car.badge.plus")
+            }
+        } label: {
+            Image(systemName: "plus")
+        }
+        .accessibilityLabel("New cab request")
+        .accessibilityHint("Book a cab or create and allot one directly")
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Button("All statuses") { viewModel.statusFilter = nil }
+            Divider()
+            ForEach(TransportRequestStatus.allCases) { status in
+                Button {
+                    viewModel.statusFilter = status
+                } label: {
+                    if viewModel.statusFilter == status {
+                        Label(status.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(status.displayName)
+                    }
+                }
+            }
+        } label: {
+            Image(
+                systemName: viewModel.statusFilter == nil
+                    ? "line.3.horizontal.decrease"
+                    : "line.3.horizontal.decrease.circle.fill"
+            )
+        }
+        .accessibilityLabel("Filter requests")
     }
 }
 
-// MARK: - Card
+// MARK: - Row
 
-private struct CabTaskCard: View {
+private struct CabTaskRow: View {
     let task: StaffAllotmentTask
     let onAssign: () -> Void
 
@@ -173,48 +175,34 @@ private struct CabTaskCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            HStack(alignment: .top, spacing: Theme.Spacing.md) {
-                Image(systemName: status.systemImage)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(status.tint)
-                    .frame(width: 40, height: 40)
-                    .background(status.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(task.title)
                         .font(.headline)
                         .foregroundStyle(Color.conveneTextPrimary)
-                        .lineLimit(1)
 
-                    if let start = task.startTime {
-                        Text("\(start.formatted(date: .abbreviated, time: .shortened)) · \(start.formatted(.relative(presentation: .named)))")
-                            .font(.caption)
-                            .foregroundStyle(pickupTimeIsPast ? Color.googleYellow : Color.conveneTextTertiary)
-                    }
+                    Label(TransportMeta.pickupLabel(for: task), systemImage: pickupIcon)
+                        .font(.caption)
+                        .foregroundStyle(Color.conveneTextSecondary)
+                        .lineLimit(1)
                 }
 
-                Spacer(minLength: Theme.Spacing.sm)
+                Spacer()
 
-                Text(status.displayName)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(status.tint)
-                    .padding(.horizontal, Theme.Spacing.sm)
-                    .padding(.vertical, Theme.Spacing.xs)
-                    .background(status.tint.opacity(0.12), in: Capsule())
-                    .accessibilityLabel("Status: \(status.displayName)")
+                TransportStatusBadge(status: status)
             }
 
-            HStack(spacing: Theme.Spacing.lg) {
-                Label(TransportMeta.pickupLabel(for: task), systemImage: pickupIcon)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.conveneTextSecondary)
-                    .lineLimit(1)
+            HStack(spacing: Theme.Spacing.xl) {
+                if let start = task.startTime {
+                    TransportMetric(
+                        title: "Pickup",
+                        value: start.formatted(date: .abbreviated, time: .shortened)
+                    )
+                }
 
-                if let mapsUrl = task.selfServeMeta?.mapsUrl ?? task.fleetMeta?.mapsUrl, !mapsUrl.isEmpty {
-                    Label("Pin", systemImage: "link")
-                        .font(.caption)
-                        .foregroundStyle(Color.conveneAccent)
+                if let fleet = task.fleetMeta, TransportMeta.isFleetRecorded(in: fleet) {
+                    TransportMetric(title: "Driver", value: fleet.driverName)
+                    TransportMetric(title: "Vehicle", value: fleet.regNo)
                 }
             }
 
@@ -222,13 +210,30 @@ private struct CabTaskCard: View {
                 Text(notes)
                     .font(.caption)
                     .foregroundStyle(Color.conveneTextSecondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
 
-            footer
+            Divider()
+
+            HStack(spacing: Theme.Spacing.sm) {
+                Image(systemName: "clock.arrow.circlepath")
+                Text(activitySummary)
+                    .lineLimit(1)
+
+                Spacer()
+
+                if status == .new {
+                    Button("Assign cab", action: onAssign)
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.borderless)
+                        .tint(Color.conveneAccent)
+                        .accessibilityHint("Records the fleet vehicle for this request")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(pickupTimeIsPast ? Color.googleYellow : Color.conveneTextTertiary)
         }
-        .padding(Theme.Spacing.lg)
-        .conveneCardSurface()
+        .padding(.vertical, Theme.Spacing.sm)
     }
 
     private var pickupTimeIsPast: Bool {
@@ -236,33 +241,41 @@ private struct CabTaskCard: View {
         return start < .now
     }
 
-    @ViewBuilder private var footer: some View {
-        if status == .new {
-            HStack {
-                Spacer()
-                Button(action: onAssign) {
-                    Label("Assign cab", systemImage: "steeringwheel")
-                        .font(.subheadline.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(Color.conveneAccent)
-                .accessibilityHint("Records the fleet vehicle for this request")
-            }
-        } else if let fleet = task.fleetMeta, TransportMeta.isFleetRecorded(in: fleet) {
-            HStack(spacing: Theme.Spacing.md) {
-                Label(fleet.driverName, systemImage: "person.fill")
-                Label(fleet.regNo, systemImage: "car.fill")
-            }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(Color.conveneTextSecondary)
-            .lineLimit(1)
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, Theme.Spacing.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.conveneBackground, in: RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous))
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Driver \(fleet.driverName), vehicle \(fleet.regNo)")
+    private var activitySummary: String {
+        guard let start = task.startTime else { return status.displayName }
+        return status.isActive
+            ? "Pickup \(start.formatted(.relative(presentation: .named)))"
+            : status.displayName
+    }
+}
+
+struct TransportStatusBadge: View {
+    let status: TransportRequestStatus
+
+    var body: some View {
+        Text(status.displayName)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(status.tint)
+            .padding(.horizontal, Theme.Spacing.sm)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(status.tint.opacity(0.12), in: Capsule())
+            .accessibilityLabel("Status: \(status.displayName)")
+    }
+}
+
+struct TransportMetric: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(Color.conveneTextTertiary)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.conveneTextPrimary)
+                .lineLimit(1)
         }
     }
 }
