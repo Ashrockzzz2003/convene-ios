@@ -54,13 +54,6 @@ struct EventOperations: Hashable {
     let timeline: [OperationalStatus]
 }
 
-struct SentNotification: Identifiable, Hashable {
-    let id: UUID
-    let scope: HubScope
-    let message: String
-    let sentAt: Date
-}
-
 enum MockHubOperations {
     static func venue(_ detail: VenueDetail) -> VenueOperations {
         let venue = detail.venue

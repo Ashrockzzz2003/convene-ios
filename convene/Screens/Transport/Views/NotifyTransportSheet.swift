@@ -4,6 +4,7 @@
 //
 //  Compose a notification for a transport task — pick the audience
 //  (end user or involved staff), send, and review the sent history.
+//  Mirrors the canonical NotifyView layout: Compose, Send, Sent.
 //
 
 import SwiftUI
@@ -23,62 +24,77 @@ struct NotifyTransportSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                    FormSectionCard(title: "Compose") {
-                        FormField(label: "Send to") {
-                            Picker("Send to", selection: $audience) {
-                                ForEach(TransportNotifyAudience.allCases) { audience in
-                                    Text(audience.displayName).tag(audience)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                        }
-
-                        FormField(label: "Message") {
-                            TextField(
-                                "Cab is at the pickup point, driver details, delays…",
-                                text: $message,
-                                axis: .vertical
-                            )
-                            .lineLimit(3...6)
+            Form {
+                Section("Compose") {
+                    Picker("Send to", selection: $audience) {
+                        ForEach(TransportNotifyAudience.allCases) { audience in
+                            Text(audience.displayName).tag(audience)
                         }
                     }
+                    .pickerStyle(.segmented)
 
-                    if sentConfirmation {
+                    TextField(
+                        "Cab is at the pickup point, driver details, delays…",
+                        text: $message,
+                        axis: .vertical
+                    )
+                    .lineLimit(4...8)
+                }
+
+                if sentConfirmation {
+                    Section {
                         Label("Notification sent.", systemImage: "checkmark.circle.fill")
-                            .font(.subheadline)
                             .foregroundStyle(Color.googleGreen)
-                    } else if let errorMessage {
-                        Label(errorMessage, systemImage: "exclamationmark.circle.fill")
-                            .font(.subheadline)
+                    }
+                } else if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(Color.googleRed)
                     }
+                }
 
-                    history
-                }
-                .padding(Theme.Spacing.lg)
-                .padding(.bottom, Theme.Spacing.xxxl)
-            }
-            .background(Color.conveneBackground)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    Divider()
-                    PrimaryButton(
-                        title: "Send notification",
-                        systemImage: "paperplane.fill",
-                        isLoading: isSending,
-                        isEnabled: !message.trimmed.isEmpty
-                    ) {
+                Section {
+                    Button {
                         Task { await send() }
+                    } label: {
+                        HStack {
+                            Label("Send notification", systemImage: "paperplane.fill")
+                            Spacer()
+                            if isSending { ProgressView() }
+                        }
                     }
-                    .padding(.horizontal, Theme.Spacing.lg)
-                    .padding(.vertical, Theme.Spacing.md)
+                    .disabled(message.trimmed.isEmpty || isSending)
                 }
-                .background(.bar)
+
+                Section {
+                    if notifications.isEmpty {
+                        ContentUnavailableView(
+                            "No notifications",
+                            systemImage: "envelope.open",
+                            description: Text("Nothing sent for \(task.title) yet.")
+                        )
+                        .listRowBackground(Color.clear)
+                    } else {
+                        ForEach(notifications) { notification in
+                            NotifyHistoryRow(
+                                title: notification.audience.displayName,
+                                message: notification.message,
+                                sentAt: notification.sentAt,
+                                sentBy: notification.sentBy
+                            )
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text("Sent")
+                        Spacer()
+                        Text("\(notifications.count)")
+                    }
+                }
             }
-            .navigationTitle("Notify")
+            .scrollContentBackground(.hidden)
+            .background(Color.conveneBackground)
+            .navigationTitle("Notify \(task.title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,47 +106,6 @@ struct NotifyTransportSheet: View {
         .presentationDragIndicator(.visible)
         .presentationDetents([.large])
         .presentationCornerRadius(Theme.Radius.xl)
-    }
-
-    private var history: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            Text("Sent history")
-                .font(.headline)
-                .foregroundStyle(Color.conveneTextPrimary)
-
-            if notifications.isEmpty && !sentConfirmation {
-                Text("Nothing sent for \(task.title) yet.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.conveneTextTertiary)
-            } else {
-                ForEach(notifications) { notification in
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        HStack {
-                            Label(
-                                notification.audience.displayName,
-                                systemImage: notification.audience.systemImage
-                            )
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.conveneAccent)
-
-                            Spacer()
-
-                            Text(notification.sentAt.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption)
-                                .foregroundStyle(Color.conveneTextTertiary)
-                        }
-
-                        Text(notification.message)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.conveneTextPrimary)
-                    }
-                    .padding(Theme.Spacing.md)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .conveneFormSurface(cornerRadius: Theme.Radius.md)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
     }
 
     private func send() async {

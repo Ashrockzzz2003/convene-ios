@@ -75,40 +75,6 @@ struct StatusTimelineView: View {
     }
 }
 
-struct NotifyComposeView: View {
-    let scope: HubScope
-    @State private var message = ""
-    @State private var sent: [SentNotification] = []
-
-    var body: some View {
-        Form {
-            Section("Compose") {
-                TextField("Update for \(scope.title)", text: $message, axis: .vertical)
-                Button("Send notification") {
-                    let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !trimmed.isEmpty else { return }
-                    sent.insert(SentNotification(id: UUID(), scope: scope, message: trimmed, sentAt: .now), at: 0)
-                    message = ""
-                }
-                .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            Section("Sent History") {
-                if sent.isEmpty {
-                    Text("No notifications sent yet.").foregroundStyle(.secondary)
-                }
-                ForEach(sent) { item in
-                    VStack(alignment: .leading) {
-                        Text(item.message)
-                        Text(item.sentAt, style: .relative).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .navigationTitle("Notify")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 struct OperationsSummaryView: View {
     let operations: VenueOperations
 

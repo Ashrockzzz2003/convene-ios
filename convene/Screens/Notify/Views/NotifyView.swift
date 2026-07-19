@@ -2,6 +2,10 @@
 //  NotifyView.swift
 //  convene
 //
+//  Canonical Notify screen — compose an announcement for a venue, event,
+//  or transport scope and review the sent history. Every feature's notify
+//  surface follows this same layout: Compose, Recipients, Send, Sent.
+//
 
 import SwiftUI
 
@@ -29,13 +33,13 @@ struct NotifyView: View {
 
     var body: some View {
         Form {
-            Section("Announcement") {
+            Section("Compose") {
                 TextField("Subject", text: $draft.subject)
                 TextField("Message", text: $draft.message, axis: .vertical)
                     .lineLimit(4...8)
             }
 
-            Section("Additional recipients") {
+            Section("Recipients") {
                 TextField("To (comma-separated emails)", text: $toText)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -49,7 +53,7 @@ struct NotifyView: View {
 
             if let errorMessage {
                 Section {
-                    Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.googleRed)
                 }
             }
@@ -67,30 +71,34 @@ struct NotifyView: View {
                 .disabled(!canSend || isSending)
             }
 
-            Section("Sent") {
+            Section {
                 if records.isEmpty {
                     ContentUnavailableView(
                         "No announcements",
                         systemImage: "envelope.open",
                         description: Text("Sent messages will appear here.")
                     )
+                    .listRowBackground(Color.clear)
                 } else {
                     ForEach(records) { record in
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                            Text(record.subject)
-                                .font(.body.weight(.medium))
-                            Text(record.message)
-                                .font(.subheadline)
-                                .foregroundStyle(Color.conveneTextSecondary)
-                                .lineLimit(3)
-                            Text("Sent \(record.sentAt.formatted(date: .abbreviated, time: .shortened)) by \(record.senderName)")
-                                .font(.caption)
-                                .foregroundStyle(Color.conveneTextTertiary)
-                        }
+                        NotifyHistoryRow(
+                            title: record.subject,
+                            message: record.message,
+                            sentAt: record.sentAt,
+                            sentBy: record.senderName
+                        )
                     }
+                }
+            } header: {
+                HStack {
+                    Text("Sent")
+                    Spacer()
+                    Text("\(records.count)")
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.conveneBackground)
         .navigationTitle("Notify \(title)")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
