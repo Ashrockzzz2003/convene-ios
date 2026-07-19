@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct ProcurementDetailScreen: View {
+    @Environment(AppState.self) private var appState
+
     let procurementID: UUID
     @Bindable var viewModel: FinanceViewModel
 
@@ -27,6 +29,9 @@ struct ProcurementDetailScreen: View {
         }
         .navigationTitle(viewModel.procurement(id: procurementID)?.title ?? "Procurement")
         .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            await viewModel.load()
+        }
         .sheet(isPresented: $isAddingComment) {
             CommentEditorSheet(title: "Add Comment", initialText: "") { body in
                 await viewModel.addComment(body, procurementID: procurementID)
@@ -111,6 +116,18 @@ struct ProcurementDetailScreen: View {
 
             Section("Purpose") {
                 Text(procurement.purpose)
+            }
+
+            Section("Operations") {
+                NavigationLink {
+                    StatusTimelineEditorView(
+                        target: .procurement(procurement.id),
+                        title: "\(procurement.title) Status",
+                        service: appState.statusUpdateService
+                    )
+                } label: {
+                    Label("Status updates", systemImage: "clock.arrow.circlepath")
+                }
             }
 
             if procurement.status == .pendingApproval {

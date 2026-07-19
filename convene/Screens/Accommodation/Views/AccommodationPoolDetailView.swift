@@ -7,6 +7,7 @@ import SwiftUI
 
 @MainActor
 struct AccommodationPoolDetailView: View {
+    @Environment(AppState.self) private var appState
     @State private var viewModel: AccommodationPoolViewModel
     @State private var searchText = ""
     @State private var typeFilter: AccommodationRoomType?
@@ -107,6 +108,18 @@ struct AccommodationPoolDetailView: View {
                 }
             }
 
+            Section("Operations") {
+                NavigationLink {
+                    StatusTimelineEditorView(
+                        target: .accommodationPool(pool.id),
+                        title: "\(pool.name) Status",
+                        service: appState.statusUpdateService
+                    )
+                } label: {
+                    Label("Status updates", systemImage: "clock.arrow.circlepath")
+                }
+            }
+
             Section("Rooms · \(filteredRooms.count)") {
                 if filteredRooms.isEmpty {
                     ContentUnavailableView.search(text: searchText)
@@ -191,4 +204,5 @@ struct AccommodationPoolDetailView: View {
             service: MockAccommodationService()
         )
     }
+    .environment(AppState())
 }

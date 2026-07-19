@@ -9,6 +9,8 @@
 import SwiftUI
 
 struct PosterDetailView: View {
+    @Environment(AppState.self) private var appState
+
     let service: PosterService
 
     @State private var viewModel: PosterDetailViewModel
@@ -33,6 +35,7 @@ struct PosterDetailView: View {
             statusSection
             detailsSection
             attachmentsSection
+            statusUpdatesSection
             actionsSection
             commentsSection
             timelineSection
@@ -291,6 +294,20 @@ struct PosterDetailView: View {
         return parts.joined(separator: " · ")
     }
 
+    private var statusUpdatesSection: some View {
+        Section("Operations") {
+            NavigationLink {
+                StatusTimelineEditorView(
+                    target: .poster(poster.id),
+                    title: "\(poster.title) Status",
+                    service: appState.statusUpdateService
+                )
+            } label: {
+                Label("Status updates", systemImage: "clock.arrow.circlepath")
+            }
+        }
+    }
+
     // MARK: - Actions
 
     @ViewBuilder
@@ -497,16 +514,19 @@ struct PosterDetailView: View {
     NavigationStack {
         PosterDetailView(poster: MockPosterSeed.posters[1], service: MockPosterService())
     }
+    .environment(AppState())
 }
 
 #Preview("Rejected") {
     NavigationStack {
         PosterDetailView(poster: MockPosterSeed.posters[3], service: MockPosterService())
     }
+    .environment(AppState())
 }
 
 #Preview("Cancelled") {
     NavigationStack {
         PosterDetailView(poster: MockPosterSeed.posters[6], service: MockPosterService())
     }
+    .environment(AppState())
 }

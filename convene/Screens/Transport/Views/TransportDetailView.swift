@@ -41,6 +41,9 @@ struct TransportDetailView: View {
         .task {
             await viewModel.load(taskId: taskId, using: appState.cabService)
         }
+        .refreshable {
+            await viewModel.load(taskId: taskId, using: appState.cabService)
+        }
         .sheet(isPresented: $showAssignSheet) {
             if let task = viewModel.task {
                 AssignCabSheet(task: task) { assignment in
@@ -93,6 +96,8 @@ struct TransportDetailView: View {
                 tripCard(for: task)
 
                 fleetCard(for: task)
+
+                statusUpdatesCard(for: task)
 
                 notificationsCard
 
@@ -216,6 +221,40 @@ struct TransportDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
         .conveneFormSurface()
+    }
+
+    private func statusUpdatesCard(for task: StaffAllotmentTask) -> some View {
+        NavigationLink {
+            StatusTimelineEditorView(
+                target: .transport(task.id),
+                title: "\(task.title) Status",
+                service: appState.statusUpdateService
+            )
+        } label: {
+            HStack(spacing: Theme.Spacing.md) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(Color.conveneAccent)
+                    .frame(width: 34, height: 34)
+                    .background(Color.conveneAccent.opacity(0.12), in: Circle())
+
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text("Status updates")
+                        .font(.headline)
+                        .foregroundStyle(Color.conveneTextPrimary)
+                    Text("Add, edit or remove operational updates")
+                        .font(.caption)
+                        .foregroundStyle(Color.conveneTextSecondary)
+                }
+
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.conveneTextTertiary)
+            }
+            .padding(Theme.Spacing.lg)
+            .conveneFormSurface()
+        }
+        .buttonStyle(.plain)
     }
 
     private var notificationsCard: some View {

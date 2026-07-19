@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct StaffAllotmentDetailView: View {
+    @Environment(AppState.self) private var appState
+
     let allotment: StaffAllotment
     let venueName: String
 
@@ -31,6 +33,18 @@ struct StaffAllotmentDetailView: View {
                     if let end = allotment.endTime {
                         LabeledContent("Ends", value: end.formatted(date: .abbreviated, time: .shortened))
                     }
+                }
+            }
+
+            Section("Operations") {
+                NavigationLink {
+                    StatusTimelineEditorView(
+                        target: .staffAssignment(allotment.id),
+                        title: "\(allotment.title) Status",
+                        service: appState.statusUpdateService
+                    )
+                } label: {
+                    Label("Status updates", systemImage: "clock.arrow.circlepath")
                 }
             }
         }

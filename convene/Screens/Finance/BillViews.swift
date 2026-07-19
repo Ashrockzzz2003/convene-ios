@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct BillDetailScreen: View {
+    @Environment(AppState.self) private var appState
+
     let billID: UUID
     @Bindable var viewModel: FinanceViewModel
 
@@ -34,6 +36,18 @@ struct BillDetailScreen: View {
                     if !bill.notes.isEmpty {
                         Section("Notes") {
                             Text(bill.notes)
+                        }
+                    }
+
+                    Section("Operations") {
+                        NavigationLink {
+                            StatusTimelineEditorView(
+                                target: .bill(bill.id),
+                                title: "\(bill.billNumber) Status",
+                                service: appState.statusUpdateService
+                            )
+                        } label: {
+                            Label("Status updates", systemImage: "clock.arrow.circlepath")
                         }
                     }
 
@@ -96,6 +110,9 @@ struct BillDetailScreen: View {
         }
         .navigationTitle(viewModel.bill(id: billID)?.billNumber ?? "Bill")
         .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            await viewModel.load()
+        }
         .confirmationDialog(
             "Cancel Bill?",
             isPresented: $isConfirmingCancellation,

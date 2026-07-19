@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 struct AccommodationRoomDetailView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @State private var viewModel: AccommodationRoomViewModel
     @State private var showsEdit = false
     @State private var showsAssignment = false
@@ -77,6 +78,18 @@ struct AccommodationRoomDetailView: View {
                 }
             }
 
+            Section("Operations") {
+                NavigationLink {
+                    StatusTimelineEditorView(
+                        target: .accommodationRoom(viewModel.room.id),
+                        title: "Room \(viewModel.room.number) Status",
+                        service: appState.statusUpdateService
+                    )
+                } label: {
+                    Label("Status updates", systemImage: "clock.arrow.circlepath")
+                }
+            }
+
             Section {
                 Button(role: .destructive) {
                     showsDeleteConfirmation = true
@@ -103,6 +116,9 @@ struct AccommodationRoomDetailView: View {
             }
         }
         .task {
+            await viewModel.refresh()
+        }
+        .refreshable {
             await viewModel.refresh()
         }
         .sheet(isPresented: $showsEdit) {
@@ -334,6 +350,7 @@ struct RoomAllotmentSheet: View {
             service: MockAccommodationService()
         )
     }
+    .environment(AppState())
 }
 
 #Preview("Assign guest") {
