@@ -8,7 +8,6 @@ import Foundation
 struct EventDetailPayload: Equatable {
     let event: VenueEvent
     let venue: Venue
-    let operations: EventOperations
 }
 
 protocol EventService: Sendable {
@@ -76,14 +75,13 @@ struct MockEventService: EventService {
         }
         return EventDetailPayload(
             event: item.event,
-            venue: venue,
-            operations: MockHubOperations.event(item.event)
+            venue: venue
         )
     }
 
     func fetchEventStatusUpdates(id: UUID) async throws -> [StatusUpdateEntry] {
         let payload = try await fetchEventDetail(id: id)
-        return payload.operations.timeline.map { status in
+        return MockHubOperations.eventTimeline(for: payload.event).map { status in
             StatusUpdateEntry(
                 id: status.id,
                 target: .event(id),

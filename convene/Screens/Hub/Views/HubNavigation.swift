@@ -2,7 +2,7 @@
 //  HubNavigation.swift
 //  convene
 //
-//  Shared navigation destinations for Hub → Venue drill-down.
+//  Shared navigation destinations for Hub venue and event drill-downs.
 //
 
 import SwiftUI
@@ -29,25 +29,24 @@ extension View {
                     VenueDetailView(venueId: id)
                 case .event(let item):
                     EventDetailView(event: item.event, venueName: item.venueName)
-                case .allVenues:
-                    AllVenuesView(venues: MockVenueCatalog.allVenues())
-                case .allEvents:
-                    AllEventsView(events: MockVenueCatalog.allEvents())
                 case .venueTimeline(let id, let name):
                     if let detail = MockVenueCatalog.detail(for: id) {
                         HubStatusDestination(
                             target: .venue(id),
                             title: name,
-                            statuses: MockHubOperations.venue(detail).timeline
+                            statuses: MockHubOperations.venueTimeline(for: detail)
                         )
                     } else {
-                        ContentUnavailableView("Status unavailable", systemImage: "exclamationmark.triangle")
+                        ContentUnavailableView(
+                            "Status unavailable",
+                            systemImage: "exclamationmark.triangle"
+                        )
                     }
                 case .eventTimeline(let item):
                     HubStatusDestination(
                         target: .event(item.event.id),
                         title: item.event.name,
-                        statuses: MockHubOperations.event(item.event).timeline
+                        statuses: MockHubOperations.eventTimeline(for: item.event)
                     )
                 case .notify(let scope):
                     HubNotifyDestination(scope: scope)

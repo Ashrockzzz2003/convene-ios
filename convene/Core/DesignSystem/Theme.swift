@@ -33,7 +33,6 @@ enum Theme {
     enum Size {
         static let controlHeight: CGFloat = 48
         static let fieldHeight: CGFloat = 48
-        static let venueCardWidth: CGFloat = 280
     }
 
     /// Card elevation shadows.

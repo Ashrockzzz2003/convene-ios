@@ -60,7 +60,7 @@ struct MockVenueService: VenueService {
 
     func fetchVenueStatusUpdates(id: UUID) async throws -> [StatusUpdateEntry] {
         let detail = try await detail(id)
-        return MockHubOperations.venue(detail).timeline.map { status in
+        return MockHubOperations.venueTimeline(for: detail).map { status in
             StatusUpdateEntry(
                 id: status.id,
                 target: .venue(id),

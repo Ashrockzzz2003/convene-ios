@@ -2,6 +2,10 @@
 //  EventDetailView.swift
 //  convene
 //
+//  Event drill-down — schedule overview plus the actionable operations
+//  (entries, staff, status, notify). Cross-tab summaries live in their
+//  own tabs rather than as duplicated read-only labels here.
+//
 
 import SwiftUI
 
@@ -12,23 +16,28 @@ struct EventDetailView: View {
     let venueName: String
 
     var body: some View {
-        let operations = MockHubOperations.event(event)
         List {
-            Section("Overview") {
-                NavigationLink(value: HubRoute.venue(event.venueId)) {
-                    LabeledContent("Hall", value: venueName)
-                }
+            Section {
                 if let description = event.description {
-                    LabeledContent("Description", value: description)
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.conveneTextSecondary)
                 }
+
+                NavigationLink(value: HubRoute.venue(event.venueId)) {
+                    LabeledContent("Venue", value: venueName)
+                }
+
                 if let start = event.startTime {
                     LabeledContent("Starts", value: start.formatted(date: .abbreviated, time: .shortened))
                 }
                 if let end = event.endTime {
                     LabeledContent("Ends", value: end.formatted(date: .abbreviated, time: .shortened))
                 }
-                LabeledContent("Speakers", value: "\(event.speakerCount)")
-                LabeledContent("Attendees", value: "\(operations.attendeeCount)")
+
+                if event.speakerCount > 0 {
+                    LabeledContent("Speakers", value: "\(event.speakerCount)")
+                }
             }
 
             Section("Operations") {
@@ -40,13 +49,14 @@ struct EventDetailView: View {
                             Text("Entries")
                             Text("Check in registered attendees or walk-ins")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.conveneTextSecondary)
                         }
                     } icon: {
                         Image(systemName: "person.crop.circle.badge.checkmark")
                             .foregroundStyle(Color.conveneAccent)
                     }
                 }
+
                 NavigationLink {
                     StaffAssignmentsView(
                         target: .event(event.id),
@@ -54,34 +64,26 @@ struct EventDetailView: View {
                         service: appState.staffService
                     )
                 } label: {
-                    LabeledContent(
-                        "Staff",
-                        value: operations.staffCounts.sorted { $0.key < $1.key }
-                            .map { "\($0.key) \($0.value)" }
-                            .joined(separator: " · ")
-                    )
+                    Label("Staff assignments", systemImage: "person.2.fill")
                 }
-                LabeledContent("Speaker cabs", value: operations.cabStatus)
-                LabeledContent("Stay", value: operations.accommodationStatus)
-                LabeledContent("Posters", value: operations.posterSummary)
-            }
 
-            Section("Finance") {
-                LabeledContent("Budget", value: currency(operations.finance.budgetPaise))
-                LabeledContent("Spent", value: currency(operations.finance.spentPaise))
-                LabeledContent("Pending", value: currency(operations.finance.pendingPaise))
-            }
+                NavigationLink(
+                    value: HubRoute.eventTimeline(
+                        HubEventItem(event: event, venueName: venueName)
+                    )
+                ) {
+                    Label("Status updates", systemImage: "clock.arrow.circlepath")
+                }
 
-            Section {
-                NavigationLink("View status timeline", value: HubRoute.eventTimeline(HubEventItem(event: event, venueName: venueName)))
-                NavigationLink("Notify attendees & staff", value: HubRoute.notify(.event(event.id, event.name)))
+                NavigationLink(value: HubRoute.notify(.event(event.id, event.name))) {
+                    Label("Notify attendees & staff", systemImage: "paperplane.fill")
+                }
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.conveneBackground)
         .navigationTitle(event.name)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func currency(_ paise: Int) -> String {
-        (Double(paise) / 100).formatted(.currency(code: "INR").precision(.fractionLength(0)))
     }
 }
