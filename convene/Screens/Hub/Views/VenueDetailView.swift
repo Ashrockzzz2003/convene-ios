@@ -68,6 +68,7 @@ struct VenueDetailView: View {
                 headerBlock(venue: venue, vertical: vertical)
                 statusBlock(detail: detail, vertical: vertical)
                 statsBlock(detail: detail, vertical: vertical)
+                operationsBlock(detail: detail)
 
                 if detail.showsPrimarySection {
                     sectionCard {
@@ -97,6 +98,22 @@ struct VenueDetailView: View {
                             count: detail.staffAllotmentCount,
                             systemImage: "person.2.fill"
                         )
+                        NavigationLink {
+                            StaffAssignmentsView(
+                                target: .venue(venue.id),
+                                title: "\(venue.name) Staff",
+                                service: appState.staffService
+                            )
+                        } label: {
+                            DrillDownRow(
+                                title: "Manage assignments",
+                                subtitle: "Add, edit or remove venue staff",
+                                systemImage: "person.badge.plus",
+                                tint: Color.conveneAccent
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        sectionDivider
                         ForEach(Array(detail.staffAllotments.enumerated()), id: \.element.id) { index, allotment in
                             if index > 0 { sectionDivider }
                             NavigationLink {
@@ -170,18 +187,22 @@ struct VenueDetailView: View {
                 }
 
                 sectionCard {
-                    NavigationLink {
-                        VenueStatusUpdatesView(
-                            venueName: venue.name,
-                            summary: detail.statusUpdatesSummary,
-                            latestUpdate: venue.latestStatusUpdate
-                        )
-                    } label: {
+                    NavigationLink(value: HubRoute.venueTimeline(venue.id, venue.name)) {
                         DrillDownRow(
-                            title: "Status Updates",
+                            title: "Status Timeline",
                             subtitle: detail.statusUpdatesSummary,
                             systemImage: "text.bubble.fill",
                             tint: vertical.tint
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    sectionDivider
+                    NavigationLink(value: HubRoute.notify(.venue(venue.id, venue.name))) {
+                        DrillDownRow(
+                            title: "Notify Venue Team",
+                            subtitle: "Compose an update and view sent history",
+                            systemImage: "paperplane.fill",
+                            tint: Color.conveneAccent
                         )
                     }
                     .buttonStyle(.plain)
@@ -270,6 +291,38 @@ struct VenueDetailView: View {
             }
             .padding(.horizontal, Theme.Spacing.lg)
         }
+    }
+
+    private func operationsBlock(detail: VenueDetail) -> some View {
+        let operations = MockHubOperations.venue(detail)
+        return sectionCard {
+            VenueSectionHeader("Operational Overview", systemImage: "chart.bar.fill")
+            if let sponsor = operations.sponsor {
+                LabeledContent("Sponsor", value: sponsor).padding(.horizontal, Theme.Spacing.lg)
+            }
+            if let serving = operations.foodServing {
+                LabeledContent("Food service", value: serving).padding(.horizontal, Theme.Spacing.lg)
+            }
+            if !operations.menu.isEmpty {
+                LabeledContent("Menu", value: operations.menu.joined(separator: ", "))
+                    .padding(.horizontal, Theme.Spacing.lg)
+            }
+            LabeledContent(
+                "Staff categories",
+                value: operations.staffCounts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: " · ")
+            )
+            .padding(.horizontal, Theme.Spacing.lg)
+            LabeledContent("Finance", value: "\(currency(operations.finance.spentPaise)) spent · \(currency(operations.finance.pendingPaise)) pending")
+                .padding(.horizontal, Theme.Spacing.lg)
+            if let latest = operations.timeline.first {
+                LabeledContent(latest.source.rawValue, value: latest.message)
+                    .padding(.horizontal, Theme.Spacing.lg)
+            }
+        }
+    }
+
+    private func currency(_ paise: Int) -> String {
+        (Double(paise) / 100).formatted(.currency(code: "INR").precision(.fractionLength(0)))
     }
 
     private func statChip(_ text: String, icon: String, tint: Color) -> some View {

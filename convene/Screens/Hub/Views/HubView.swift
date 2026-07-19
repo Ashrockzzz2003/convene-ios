@@ -10,6 +10,7 @@ import SwiftUI
 struct HubView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = HubViewModel()
+    @State private var showsAccount = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,21 @@ struct HubView: View {
             .background(Color.conveneBackground)
             .navigationTitle("Hub")
             .hubNavigationDestinations()
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink {
+                        StaffDirectoryView(service: appState.staffService)
+                    } label: {
+                        Label("Staff", systemImage: "person.2.fill")
+                    }
+
+                    Button {
+                        showsAccount = true
+                    } label: {
+                        Label("Account", systemImage: "person.crop.circle")
+                    }
+                }
+            }
             .refreshable {
                 await viewModel.load(using: appState.venueService)
             }
@@ -44,6 +60,9 @@ struct HubView: View {
                 if viewModel.venues.isEmpty && viewModel.events.isEmpty {
                     await viewModel.load(using: appState.venueService)
                 }
+            }
+            .sheet(isPresented: $showsAccount) {
+                AccountSheet()
             }
         }
     }

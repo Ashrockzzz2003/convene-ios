@@ -23,7 +23,7 @@ struct VenuesSectionView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Theme.Spacing.md) {
                         ForEach(venues) { venue in
-                            NavigationLink(value: venue.id) {
+                            NavigationLink(value: HubRoute.venue(venue.id)) {
                                 VenueCard(venue: venue)
                             }
                             .buttonStyle(.plain)
@@ -45,6 +45,8 @@ struct VenuesSectionView: View {
             Spacer()
 
             if !venues.isEmpty {
+                NavigationLink("See All", value: HubRoute.allVenues)
+                    .font(.subheadline.weight(.semibold))
                 Text("\(venues.count)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.conveneTextSecondary)

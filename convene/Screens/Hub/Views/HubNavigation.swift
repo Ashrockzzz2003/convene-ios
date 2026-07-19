@@ -23,6 +23,84 @@ extension View {
     func hubNavigationDestinations() -> some View {
         hubVenueNavigationDestinations()
             .hubEventNavigationDestinations()
+            .navigationDestination(for: HubRoute.self) { route in
+                switch route {
+                case .venue(let id):
+                    VenueDetailView(venueId: id)
+                case .event(let item):
+                    EventDetailView(event: item.event, venueName: item.venueName)
+                case .allVenues:
+                    AllVenuesView(venues: MockVenueCatalog.allVenues())
+                case .allEvents:
+                    AllEventsView(events: MockVenueCatalog.allEvents())
+                case .venueTimeline(let id, let name):
+                    if let detail = MockVenueCatalog.detail(for: id) {
+                        HubStatusDestination(
+                            target: .venue(id),
+                            title: name,
+                            statuses: MockHubOperations.venue(detail).timeline
+                        )
+                    } else {
+                        ContentUnavailableView("Status unavailable", systemImage: "exclamationmark.triangle")
+                    }
+                case .eventTimeline(let item):
+                    HubStatusDestination(
+                        target: .event(item.event.id),
+                        title: item.event.name,
+                        statuses: MockHubOperations.event(item.event).timeline
+                    )
+                case .notify(let scope):
+                    HubNotifyDestination(scope: scope)
+                }
+            }
+    }
+}
+
+private struct HubStatusDestination: View {
+    @Environment(AppState.self) private var appState
+
+    let target: StatusTarget
+    let title: String
+    let statuses: [OperationalStatus]
+
+    var body: some View {
+        StatusTimelineEditorView(
+            target: target,
+            title: "\(title) Status",
+            service: appState.statusUpdateService,
+            initialEntries: statuses.map { status in
+                StatusUpdateEntry(
+                    id: status.id,
+                    target: target,
+                    message: status.message,
+                    category: .info,
+                    source: status.source == .ai ? .aiGenerated : .manual,
+                    authorName: status.source == .ai ? nil : "Operations team",
+                    createdAt: status.createdAt,
+                    updatedAt: status.createdAt
+                )
+            }
+        )
+    }
+}
+
+private struct HubNotifyDestination: View {
+    @Environment(AppState.self) private var appState
+    let scope: HubScope
+
+    var body: some View {
+        NotifyView(
+            scope: notificationScope,
+            title: scope.title,
+            service: appState.notifyService
+        )
+    }
+
+    private var notificationScope: NotificationScope {
+        switch scope {
+        case .venue(let id, _): .venue(id)
+        case .event(let id, _): .event(id)
+        }
     }
 }
 

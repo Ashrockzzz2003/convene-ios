@@ -23,7 +23,7 @@ struct EventsSectionView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Theme.Spacing.md) {
                         ForEach(events) { item in
-                            NavigationLink(value: item) {
+                            NavigationLink(value: HubRoute.event(item)) {
                                 EventCard(item: item)
                             }
                             .buttonStyle(.plain)
@@ -45,6 +45,8 @@ struct EventsSectionView: View {
             Spacer()
 
             if !events.isEmpty {
+                NavigationLink("See All", value: HubRoute.allEvents)
+                    .font(.subheadline.weight(.semibold))
                 Text("\(events.count)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.conveneTextSecondary)
