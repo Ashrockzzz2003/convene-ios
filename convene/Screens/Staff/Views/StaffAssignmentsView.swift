@@ -15,6 +15,7 @@ struct StaffAssignmentsView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var editingAssignment: StaffAssignment?
+    @State private var assignmentToDelete: StaffAssignment?
     @State private var isCreating = false
 
     init(
@@ -31,30 +32,38 @@ struct StaffAssignmentsView: View {
         List {
             if let errorMessage {
                 Section {
-                    Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.googleRed)
                 }
             }
 
-            ForEach(assignments) { assignment in
-                Button {
-                    editingAssignment = assignment
-                } label: {
-                    assignmentRow(assignment)
-                }
-                .buttonStyle(.plain)
-                .swipeActions {
-                    Button(role: .destructive) {
-                        Task {
-                            try? await service.deleteAssignment(id: assignment.id)
-                            await load()
-                        }
+            Section {
+                ForEach(assignments) { assignment in
+                    Button {
+                        editingAssignment = assignment
                     } label: {
-                        Label("Remove", systemImage: "trash")
+                        assignmentRow(assignment)
                     }
+                    .buttonStyle(.plain)
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            assignmentToDelete = assignment
+                        } label: {
+                            Label("Remove", systemImage: "trash")
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Assignments")
+                    Spacer()
+                    Text("\(assignments.count)")
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.conveneBackground)
         .overlay {
             if isLoading && assignments.isEmpty {
                 ProgressView("Loading assignments…")
@@ -84,6 +93,27 @@ struct StaffAssignmentsView: View {
         .sheet(item: $editingAssignment) { assignment in
             assignmentEditor(assignment)
         }
+        .confirmationDialog(
+            "Remove this staff assignment?",
+            isPresented: Binding(
+                get: { assignmentToDelete != nil },
+                set: { if !$0 { assignmentToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Remove assignment", role: .destructive) {
+                guard let assignment = assignmentToDelete else { return }
+                Task {
+                    await delete(assignment)
+                    assignmentToDelete = nil
+                }
+            }
+            Button("Keep assignment", role: .cancel) {
+                assignmentToDelete = nil
+            }
+        } message: {
+            Text("The staff member remains in the directory and can be assigned again.")
+        }
     }
 
     private func assignmentRow(_ assignment: StaffAssignment) -> some View {
@@ -99,9 +129,13 @@ struct StaffAssignmentsView: View {
             }
             Spacer()
             Text(assignment.status.displayName)
-                .font(.caption.weight(.semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(assignment.status.tint)
+                .padding(.horizontal, Theme.Spacing.sm)
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(assignment.status.tint.opacity(0.12), in: Capsule())
         }
+        .padding(.vertical, Theme.Spacing.xs)
         .contentShape(Rectangle())
     }
 
@@ -128,6 +162,15 @@ struct StaffAssignmentsView: View {
             errorMessage = error.localizedDescription
         }
     }
+
+    private func delete(_ assignment: StaffAssignment) async {
+        do {
+            try await service.deleteAssignment(id: assignment.id)
+            await load()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 }
 
 private struct StaffAssignmentEditorSheet: View {
@@ -146,6 +189,7 @@ private struct StaffAssignmentEditorSheet: View {
     @State private var endTime = Date().addingTimeInterval(3_600)
     @State private var hasTimes = false
     @State private var isSaving = false
+    @State private var errorMessage: String?
 
     init(
         target: StaffAssignmentTarget,
@@ -186,7 +230,15 @@ private struct StaffAssignmentEditorSheet: View {
                     DatePicker("Starts", selection: $startTime)
                     DatePicker("Ends", selection: $endTime, in: startTime...)
                 }
+                if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Color.googleRed)
+                    }
+                }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.conveneBackground)
             .navigationTitle(existing == nil ? "Add assignment" : "Edit assignment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -204,6 +256,7 @@ private struct StaffAssignmentEditorSheet: View {
     private func save() async {
         guard let memberID else { return }
         isSaving = true
+        errorMessage = nil
         defer { isSaving = false }
         let assignment = StaffAssignment(
             id: existing?.id ?? UUID(),
@@ -219,7 +272,7 @@ private struct StaffAssignmentEditorSheet: View {
             await onSaved()
             dismiss()
         } catch {
-            // Parent reload surfaces service failures in the list.
+            errorMessage = error.localizedDescription
         }
     }
 }

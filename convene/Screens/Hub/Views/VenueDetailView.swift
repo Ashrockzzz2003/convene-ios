@@ -91,28 +91,28 @@ struct VenueDetailView: View {
                     }
                 }
 
-                if !detail.staffAllotments.isEmpty {
-                    sectionCard {
-                        VenueSectionHeader(
-                            "Staff Allotments",
-                            count: detail.staffAllotmentCount,
-                            systemImage: "person.2.fill"
+                sectionCard {
+                    VenueSectionHeader(
+                        "Staff Allotments",
+                        count: detail.staffAllotmentCount,
+                        systemImage: "person.2.fill"
+                    )
+                    NavigationLink {
+                        StaffAssignmentsView(
+                            target: .venue(venue.id),
+                            title: "\(venue.name) Staff",
+                            service: appState.staffService
                         )
-                        NavigationLink {
-                            StaffAssignmentsView(
-                                target: .venue(venue.id),
-                                title: "\(venue.name) Staff",
-                                service: appState.staffService
-                            )
-                        } label: {
-                            DrillDownRow(
-                                title: "Manage assignments",
-                                subtitle: "Add, edit or remove venue staff",
-                                systemImage: "person.badge.plus",
-                                tint: Color.conveneAccent
-                            )
-                        }
-                        .buttonStyle(.plain)
+                    } label: {
+                        DrillDownRow(
+                            title: "Manage assignments",
+                            subtitle: "Add, edit or remove venue staff",
+                            systemImage: "person.badge.plus",
+                            tint: Color.conveneAccent
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    if !detail.staffAllotments.isEmpty {
                         sectionDivider
                         ForEach(Array(detail.staffAllotments.enumerated()), id: \.element.id) { index, allotment in
                             if index > 0 { sectionDivider }
