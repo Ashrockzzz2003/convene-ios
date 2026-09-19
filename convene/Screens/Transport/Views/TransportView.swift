@@ -40,6 +40,11 @@ struct TransportView: View {
 }
 
 #Preview {
-    TransportView()
-        .environment(AppState())
+    let viewModel = CabsAdminViewModel()
+    viewModel.tasks = MockTransportService.previewTasks()
+    return NavigationStack {
+        CabsAdminView(previewViewModel: viewModel)
+            .navigationTitle("Transport")
+    }
+    .environment(AppState())
 }

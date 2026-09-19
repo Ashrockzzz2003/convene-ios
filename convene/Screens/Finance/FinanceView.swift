@@ -13,6 +13,11 @@ struct FinanceView: View {
         _viewModel = State(initialValue: FinanceViewModel(service: service))
     }
 
+    /// Synchronous preview entry — skips async loading entirely.
+    init(previewViewModel: FinanceViewModel) {
+        _viewModel = State(initialValue: previewViewModel)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -338,5 +343,9 @@ extension BillStatus {
 }
 
 #Preview {
-    FinanceView()
+    let seed = MockFinanceService.previewSeed()
+    let viewModel = FinanceViewModel(service: MockFinanceService())
+    viewModel.procurements = seed.procurements
+    viewModel.bills = seed.bills
+    return FinanceView(previewViewModel: viewModel)
 }

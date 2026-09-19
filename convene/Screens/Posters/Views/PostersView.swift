@@ -16,12 +16,19 @@ import SwiftUI
 struct PostersView: View {
     private let service: PosterService
 
-    @State private var viewModel = PostersListViewModel()
+    @State private var viewModel: PostersListViewModel
     @State private var path: [Poster] = []
     @State private var showCreateSheet = false
 
     init(service: PosterService = MockPosterService()) {
         self.service = service
+        _viewModel = State(initialValue: PostersListViewModel())
+    }
+
+    /// Synchronous preview entry — skips async loading entirely.
+    init(service: PosterService = MockPosterService(), previewViewModel: PostersListViewModel) {
+        self.service = service
+        _viewModel = State(initialValue: previewViewModel)
     }
 
     var body: some View {
@@ -207,7 +214,11 @@ struct PostersView: View {
 // MARK: - Previews
 
 #Preview("PR") {
-    PostersView()
+    let viewModel = PostersListViewModel()
+    viewModel.posters = MockPosterSeed.posters
+    viewModel.venues = MockPosterSeed.venueRefs
+    viewModel.hasLoadedOnce = true
+    return PostersView(previewViewModel: viewModel)
 }
 
 #Preview("Loading") {

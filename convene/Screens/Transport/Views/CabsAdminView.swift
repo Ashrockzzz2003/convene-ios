@@ -17,8 +17,24 @@ struct CabsAdminView: View {
     var onCreateAndAllot: () -> Void = {}
 
     @Environment(AppState.self) private var appState
-    @State private var viewModel = CabsAdminViewModel()
+    @State private var viewModel: CabsAdminViewModel
     @State private var taskToAssign: StaffAllotmentTask?
+
+    init(
+        refreshToken: Int = 0,
+        onBookCab: @escaping () -> Void = {},
+        onCreateAndAllot: @escaping () -> Void = {}
+    ) {
+        self.refreshToken = refreshToken
+        self.onBookCab = onBookCab
+        self.onCreateAndAllot = onCreateAndAllot
+        _viewModel = State(initialValue: CabsAdminViewModel())
+    }
+
+    /// Synchronous preview entry — skips async loading entirely.
+    init(previewViewModel: CabsAdminViewModel) {
+        _viewModel = State(initialValue: previewViewModel)
+    }
 
     var body: some View {
         Group {
@@ -281,8 +297,10 @@ struct TransportMetric: View {
 }
 
 #Preview {
-    NavigationStack {
-        CabsAdminView()
+    let viewModel = CabsAdminViewModel()
+    viewModel.tasks = MockTransportService.previewTasks()
+    return NavigationStack {
+        CabsAdminView(previewViewModel: viewModel)
     }
     .environment(AppState())
 }

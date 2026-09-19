@@ -186,6 +186,11 @@ final class MockEventEntryStore {
         return roster
     }
 
+    /// Synchronous snapshot for SwiftUI previews (store already seeded at init).
+    func previewSnapshot(eventId: UUID) -> (entries: [EventEntry], roster: [RegisteredAttendee]) {
+        (entries(eventId: eventId), registeredAttendees(eventId: eventId))
+    }
+
     func addAdHoc(eventId: UUID, draft: EventEntryDraft, enteredBy: String) throws -> EventEntry {
         guard draft.isValid else { throw EventServiceError.emptyAttendeeName }
 

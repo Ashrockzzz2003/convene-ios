@@ -10,9 +10,18 @@ import SwiftUI
 
 struct HubView: View {
     @Environment(AppState.self) private var appState
-    @State private var viewModel = HubViewModel()
+    @State private var viewModel: HubViewModel
     @State private var searchText = ""
     @State private var showsAccount = false
+
+    init() {
+        _viewModel = State(initialValue: HubViewModel())
+    }
+
+    /// Synchronous preview entry — skips async loading entirely.
+    init(previewViewModel: HubViewModel) {
+        _viewModel = State(initialValue: previewViewModel)
+    }
 
     private var filteredVenues: [Venue] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -325,6 +334,9 @@ private struct HubMetric: View {
 #Preview {
     let state = AppState()
     state.handleSignedIn(User(email: "you@example.com"))
-    return HubView()
+    let viewModel = HubViewModel()
+    viewModel.venues = MockVenueCatalog.allVenues()
+    viewModel.events = MockVenueCatalog.allEvents()
+    return HubView(previewViewModel: viewModel)
         .environment(state)
 }

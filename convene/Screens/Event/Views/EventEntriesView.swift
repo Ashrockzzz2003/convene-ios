@@ -23,6 +23,17 @@ struct EventEntriesView: View {
         _viewModel = State(initialValue: EventEntriesViewModel(eventId: event.id))
     }
 
+    /// Synchronous preview entry — skips async loading entirely.
+    init(
+        event: VenueEvent,
+        service: EventService,
+        previewViewModel: EventEntriesViewModel
+    ) {
+        self.event = event
+        self.service = service
+        _viewModel = State(initialValue: previewViewModel)
+    }
+
     var body: some View {
         Group {
             if viewModel.isLoading && !viewModel.hasLoadedOnce {
@@ -252,14 +263,21 @@ struct EventEntriesView: View {
 }
 
 #Preview("Seeded entries") {
-    NavigationStack {
+    let event = VenueEvent(
+        id: UUID(uuidString: "E1000001-0000-4000-8000-000000000001")!,
+        venueId: UUID(),
+        name: "Opening Keynote"
+    )
+    let snapshot = MockEventEntryStore.shared.previewSnapshot(eventId: event.id)
+    let viewModel = EventEntriesViewModel(eventId: event.id)
+    viewModel.entries = snapshot.entries
+    viewModel.roster = snapshot.roster
+    viewModel.hasLoadedOnce = true
+    return NavigationStack {
         EventEntriesView(
-            event: VenueEvent(
-                id: UUID(uuidString: "E1000001-0000-4000-8000-000000000001")!,
-                venueId: UUID(),
-                name: "Opening Keynote"
-            ),
-            service: MockEventService()
+            event: event,
+            service: MockEventService(),
+            previewViewModel: viewModel
         )
     }
 }

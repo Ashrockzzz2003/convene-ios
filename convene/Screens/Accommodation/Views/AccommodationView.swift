@@ -31,6 +31,11 @@ struct AccommodationView: View {
         )
     }
 
+    /// Synchronous preview entry — skips async loading entirely.
+    init(previewViewModel: AccommodationViewModel) {
+        _viewModel = State(initialValue: previewViewModel)
+    }
+
     private var filteredPools: [AccommodationPool] {
         viewModel.pools.filter { pool in
             let matchesStatus = statusFilter == nil || pool.status == statusFilter
@@ -289,5 +294,12 @@ extension SelfAccommodationState {
 }
 
 #Preview {
-    AccommodationView()
+    let service = MockAccommodationService()
+    let viewModel = AccommodationViewModel(
+        service: service,
+        currentUserID: AccommodationMockIDs.currentUser
+    )
+    viewModel.pools = MockAccommodationService.previewPools()
+    viewModel.myStatus = MockAccommodationService.previewMyStatus()
+    return AccommodationView(previewViewModel: viewModel)
 }

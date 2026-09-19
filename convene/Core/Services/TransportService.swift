@@ -241,6 +241,9 @@ actor MockTransportService: TransportService {
 
     // MARK: - Seeds (stable UUIDs)
 
+    /// Public seed for SwiftUI previews (first frame, no await).
+    nonisolated static func previewTasks() -> [StaffAllotmentTask] { seedTasks() }
+
     private nonisolated static func seedTasks() -> [StaffAllotmentTask] {
         let requesterA = UUID(uuidString: "B1000001-0000-4000-8000-000000000001")!
         let requesterB = UUID(uuidString: "B1000002-0000-4000-8000-000000000002")!

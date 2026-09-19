@@ -77,9 +77,89 @@ struct MainTabView: View {
     }
 }
 
+#if DEBUG
+/// Preview-only shell that embeds sync-seeded tab roots so RenderPreview
+/// captures populated UI instead of "Loading…" spinners.
+struct MainTabPreview: View {
+    var body: some View {
+        TabView {
+            HubView(previewViewModel: seededHubViewModel)
+                .tabItem {
+                    Label(MainTab.hub.title, systemImage: MainTab.hub.systemImage)
+                }
+
+            NavigationStack {
+                CabsAdminView(previewViewModel: seededCabsViewModel)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.conveneBackground)
+                    .navigationTitle("Transport")
+            }
+            .tabItem {
+                Label(MainTab.transport.title, systemImage: MainTab.transport.systemImage)
+            }
+
+            AccommodationView(previewViewModel: seededStayViewModel)
+                .tabItem {
+                    Label(MainTab.accommodation.title, systemImage: MainTab.accommodation.systemImage)
+                }
+
+            FinanceView(previewViewModel: seededFinanceViewModel)
+                .tabItem {
+                    Label(MainTab.finance.title, systemImage: MainTab.finance.systemImage)
+                }
+
+            PostersView(previewViewModel: seededPostersViewModel)
+                .tabItem {
+                    Label(MainTab.posters.title, systemImage: MainTab.posters.systemImage)
+                }
+        }
+        .tint(Color.conveneAccent)
+    }
+
+    private var seededHubViewModel: HubViewModel {
+        let viewModel = HubViewModel()
+        viewModel.venues = MockVenueCatalog.allVenues()
+        viewModel.events = MockVenueCatalog.allEvents()
+        return viewModel
+    }
+
+    private var seededCabsViewModel: CabsAdminViewModel {
+        let viewModel = CabsAdminViewModel()
+        viewModel.tasks = MockTransportService.previewTasks()
+        return viewModel
+    }
+
+    private var seededStayViewModel: AccommodationViewModel {
+        let viewModel = AccommodationViewModel(
+            service: MockAccommodationService(),
+            currentUserID: AccommodationMockIDs.currentUser
+        )
+        viewModel.pools = MockAccommodationService.previewPools()
+        viewModel.myStatus = MockAccommodationService.previewMyStatus()
+        return viewModel
+    }
+
+    private var seededFinanceViewModel: FinanceViewModel {
+        let seed = MockFinanceService.previewSeed()
+        let viewModel = FinanceViewModel(service: MockFinanceService())
+        viewModel.procurements = seed.procurements
+        viewModel.bills = seed.bills
+        return viewModel
+    }
+
+    private var seededPostersViewModel: PostersListViewModel {
+        let viewModel = PostersListViewModel()
+        viewModel.posters = MockPosterSeed.posters
+        viewModel.venues = MockPosterSeed.venueRefs
+        viewModel.hasLoadedOnce = true
+        return viewModel
+    }
+}
+#endif
+
 #Preview {
     let state = AppState()
     state.handleSignedIn(User(email: "you@example.com"))
-    return MainTabView()
+    return MainTabPreview()
         .environment(state)
 }

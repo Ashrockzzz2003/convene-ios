@@ -198,6 +198,9 @@ actor MockFinanceService: FinanceService {
         procurements[index].updatedAt = .now
     }
 
+    /// Public seed for SwiftUI previews (first frame, no await).
+    static func previewSeed() -> (procurements: [FinanceProcurement], bills: [FinanceBill]) { seed() }
+
     private static func seed() -> (procurements: [FinanceProcurement], bills: [FinanceBill]) {
         let procurementA = UUID(uuidString: "FA000001-0000-4000-8000-000000000001")!
         let procurementB = UUID(uuidString: "FA000002-0000-4000-8000-000000000002")!

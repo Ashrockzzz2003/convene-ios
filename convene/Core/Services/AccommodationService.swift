@@ -217,6 +217,20 @@ actor MockAccommodationService: AccommodationService {
         try await Task.sleep(for: .milliseconds(180))
     }
 
+    /// Public seed for SwiftUI previews (first frame, no await).
+    nonisolated static func previewPools() -> [AccommodationPool] { seedPools() }
+
+    nonisolated static func previewMyStatus() -> SelfAccommodationStatus {
+        SelfAccommodationStatus(
+            state: .allotted,
+            poolName: "North Residency",
+            roomNumber: "N-101",
+            checkIn: Calendar.current.date(byAdding: .day, value: 1, to: .now),
+            checkOut: Calendar.current.date(byAdding: .day, value: 4, to: .now),
+            updatedAt: .now.addingTimeInterval(-2_400)
+        )
+    }
+
     nonisolated private static func seedPools() -> [AccommodationPool] {
         let guestOne = AccommodationGuest(
             id: UUID(uuidString: "AC300001-0000-4000-8000-000000000001")!,
