@@ -1,12 +1,67 @@
 # Convene
 
-iOS client for **Convene** — conference operations (venues, events, transport, stay, finance, and PR). Built with SwiftUI. My first big iOS App.
+**Work in progress.** The [iOS app](https://github.com/Ashrockzzz2003/convene-ios) runs on mock data. APIs are not integrated yet.
 
-## Related Projects
+[convene-ios](https://github.com/Ashrockzzz2003/convene-ios) is the iOS client for **Convene** — one desk for a live event: venues, sessions, cabs, stay, money, and public-relations creatives. Built with SwiftUI.
 
-- **Backend** — [convene-platform](https://github.com/IAmRiteshKoushik/convene-platform)
-- **Android** — [convene-mobile](https://github.com/IAmRiteshKoushik/convene-mobile)
-- **Web** — [convene-studio](https://github.com/IAmRiteshKoushik/convene-studio)
+## Related projects
+
+These are my own repositories (not forks):
+
+- **API** — [convene-api](https://github.com/Ashrockzzz2003/convene-api)
+- **Web** — [convene-studio](https://github.com/Ashrockzzz2003/convene-studio)
+- **Android** — [convene-android](https://github.com/Ashrockzzz2003/convene-android)
+- **iOS** — [convene-ios](https://github.com/Ashrockzzz2003/convene-ios) (this repo)
+
+## What the app is
+
+Organizers use Convene on site. After sign-in, five tabs cover the desk:
+
+| Tab | What you do there |
+| --- | --- |
+| **Hub** | Scan venues and upcoming events, then open one to staff it, update status, or notify people. |
+| **Transport** | Track cab requests, assign a driver and vehicle, or book a new pickup. |
+| **Stay** | See your allotted room and the hostel pools still filling. |
+| **Finance** | Review procurement requests and bills. |
+| **PR** | Move posters, banners, and other creatives through draft, review, and approval. |
+
+Screenshots below are from the iOS 27 iPhone 18 Pro simulator. Lists are mock data.
+
+### Welcome
+
+Sign-in entry. The session is local (`MockAuthService`) until the API is wired.
+
+![Welcome](docs/screenshots/welcome.png)
+
+### Hub
+
+Venues and events scroll sideways, two cards at a time, with **View All** for the full list.
+
+![Hub](docs/screenshots/hub.png)
+
+### Transport
+
+Cab requests with pickup, driver, vehicle, and an assign action when a trip is still new.
+
+![Transport](docs/screenshots/transport.png)
+
+### Stay
+
+Your allotted room, plus hostel pools and how full they are.
+
+![Stay](docs/screenshots/stay.png)
+
+### Finance
+
+Procurement requests with amount, vendor, needed-by date, and review status. Bills sit on the other segment.
+
+![Finance](docs/screenshots/finance.png)
+
+### PR
+
+Creative requests — banners, backdrops, standees — with version, files, and review status.
+
+![PR](docs/screenshots/pr.png)
 
 ## What's Implemented
 
@@ -78,7 +133,9 @@ Account and staff directory are reachable from Hub (not a separate Profile tab).
 Stable mock IDs in `MockVenueCatalog` (and related mocks) for list → detail navigation and SwiftUI previews.
 
 ### Not yet wired
-- Real API / auth against `convene-platform`
+This build is a UI prototype. Nothing here talks to [convene-api](https://github.com/Ashrockzzz2003/convene-api) yet.
+
+- Real API and auth
 - RBAC (role-based tab and action visibility)
 - Push notifications, offline sync, platform constants scaffold in Swift
 
